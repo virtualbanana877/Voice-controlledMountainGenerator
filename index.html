@@ -173,6 +173,7 @@
     <p class="basis" id="rBasis"></p>
     <div class="btnrow">
       <button class="primary" id="btnSave">画像を保存</button>
+      <button class="ghost" id="btnPost">Xに投稿</button>
       <button class="ghost" id="btnCopy">投稿文をコピー</button>
       <button class="ghost" id="btnRetry">もう一度</button>
     </div>
@@ -1022,7 +1023,7 @@ function startVoice(){
     err.textContent="マイクが使えない。「指でなぞる」でどうぞ。";
     err.style.display="block";return;
   }
-  $("btnMic").disabled=true;$("btnMic").textContent="準備中…";
+  $("btnFinger").disabled=true;$("btnMic").disabled=true;$("btnMic").textContent="準備中…";
   var constraints={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};
   navigator.mediaDevices.getUserMedia(constraints)
     .catch(function(e){
@@ -1040,7 +1041,7 @@ function startVoice(){
       src.connect(analyser);
       state="waiting";
       rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,
-           seed:(Math.random()*1e9)|0};
+           seed:(Math.random()*1e9)|0,waitStart:performance.now(),hinted:false};
       beginLiveUI("voice");
       $("liveStatus").textContent="低い声から「あー」";
       $("waitMsg").textContent="低い声から「あー」";
@@ -1057,7 +1058,7 @@ function startVoice(){
       err.textContent=msg;err.style.display="block";
     })
     .then(function(){
-      $("btnMic").disabled=false;$("btnMic").textContent="マイクではじめる";
+      $("btnFinger").disabled=false;$("btnMic").disabled=false;$("btnMic").textContent="マイクではじめる";
     });
 }
 function voiceLoop(){
@@ -1085,6 +1086,11 @@ function voiceLoop(){
   }
   if(state==="waiting"){
     if(hasPitch)rec.onsetCount++;else rec.onsetCount=0;
+    if(!rec.hinted&&!hasPitch&&now-rec.waitStart>=5000){
+      rec.hinted=true;
+      $("liveStatus").textContent="声が届いていない。マイクに近づいて、少し大きく「あー」";
+      $("waitMsg").textContent="もう少し大きく「あー」";
+    }
     if(rec.onsetCount>=3){
       state="recording";
       rec.startAt=now;rec.lastPitchAt=now;rec.lastRecordAt=0;
@@ -1110,7 +1116,7 @@ function voiceLoop(){
   if(silence>=SILENCE_SEC){
     if(elapsed>=2.2&&rec.pts.length>=24)finishVoice();
     else{
-      state="waiting";rec.pts=[];rec.onsetCount=0;rec.smoothed=null;rec.medianBuf=[];
+      state="waiting";rec.pts=[];rec.onsetCount=0;rec.waitStart=now;rec.hinted=false;rec.smoothed=null;rec.medianBuf=[];
       $("liveStatus").textContent="短い。低い声からもう一度。";
       $("waitMsg").textContent="低い声から「あー」";
       $("waitMsg").style.display="block";
@@ -1218,6 +1224,7 @@ function showResult(r){
     ?"指でなぞった形。標高は一番高い所から決まる。"
     :"標高は最高音から決まる。山の模様は声の大きさ。");
   sizeCanvas();redrawCurrent();
+  prepareShareImage();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function shareCardCanvas(){
@@ -1268,6 +1275,7 @@ function shareCardCanvas(){
   }
   return cv;
 }
+var SITE_URL="https://virtualbanana877.github.io/Voice-controlledMountainGenerator/";
 function postText(){
   var r=lastResult;
   if(r.mode==="finger")
@@ -1294,29 +1302,47 @@ $("btnCancel").addEventListener("click",function(){
 $("btnRetry").addEventListener("click",function(){
   setBadge(null);state="start";showPanel("start");sizeCanvas();redrawCurrent();
 });
+$("btnPost").addEventListener("click",function(){
+  if(!lastResult)return;
+  var u="https://twitter.com/intent/tweet?text="+encodeURIComponent(postText())+"&url="+encodeURIComponent(SITE_URL);
+  var w=window.open(u,"_blank");
+  if(w)w.opener=null;else location.href=u;
+});
+/* 共有はタップ直後に呼ぶ必要があるので、画像は結果表示の時点で作っておく */
+var shareBlob=null;
+function prepareShareImage(){
+  var target=lastResult;shareBlob=null;
+  var cv=shareCardCanvas();
+  if(cv.toBlob)cv.toBlob(function(blob){if(target===lastResult)shareBlob=blob},"image/png");
+}
+function downloadImage(){
+  var a=document.createElement("a"),url=null;
+  if(shareBlob){url=URL.createObjectURL(shareBlob);a.href=url}
+  else a.href=shareCardCanvas().toDataURL("image/png");
+  a.download="koe-no-sanmyaku.png";
+  document.body.appendChild(a);a.click();a.remove();
+  if(url)setTimeout(function(){URL.revokeObjectURL(url)},4000);
+  $("toast").textContent="ダウンロードした。見つからないときはSafariかChromeで開く。";
+}
 $("btnSave").addEventListener("click",function(){
   if(!lastResult)return;
-  var cv=shareCardCanvas();
-  var done=function(){$("toast").textContent="保存した。"};
-  if(cv.toBlob){
-    cv.toBlob(function(blob){
-      if(!blob)return;
-      var url=URL.createObjectURL(blob);
-      var a=document.createElement("a");
-      a.href=url;a.download="koe-no-sanmyaku.png";
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(function(){URL.revokeObjectURL(url)},4000);
-      done();
-    },"image/png");
-  }else{
-    var a=document.createElement("a");
-    a.href=cv.toDataURL("image/png");a.download="koe-no-sanmyaku.png";
-    document.body.appendChild(a);a.click();a.remove();done();
+  var touch=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
+  if(touch&&shareBlob&&navigator.share&&navigator.canShare&&window.File){
+    var file=new File([shareBlob],"koe-no-sanmyaku.png",{type:"image/png"});
+    if(navigator.canShare({files:[file]})){
+      $("toast").textContent="共有メニューから画像を保存できる。";
+      navigator.share({files:[file]}).catch(function(e){
+        if(e&&e.name==="AbortError")return;
+        downloadImage();
+      });
+      return;
+    }
   }
+  downloadImage();
 });
 $("btnCopy").addEventListener("click",function(){
   if(!lastResult)return;
-  var text=postText();
+  var text=postText()+"\n"+SITE_URL;
   var ok=function(){$("toast").textContent="コピーした。"};
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(ok,function(){fallbackCopy(text,ok)});
