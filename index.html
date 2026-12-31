@@ -1,0 +1,1339 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="声の山脈" />
+<meta property="og:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta property="og:image" content="ogp.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="声の山脈" />
+<meta name="twitter:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta name="twitter:image" content="ogp.jpg" />
+<link rel="icon" type="image/png" href="favicon.png" />
+<title>声の山脈</title>
+<style>
+  :root{
+    --bg:#e9e6df; --panel:#f6f3ec; --ink:#232a33; --sub:#5d6672;
+    --line:#d5cfc2; --accent:#9a4a2f; --accent-ink:#fff7ee;
+    --btn2:#e2ddd1; --shadow:0 18px 44px rgba(35,42,51,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e141c; --panel:#16202b; --ink:#ece5d8; --sub:#a7b0ba;
+      --line:#2a3644; --accent:#c96f4a; --accent-ink:#fff7ee;
+      --btn2:#1f2c3a; --shadow:0 18px 44px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .serif{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}
+  .wrap{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+  header{text-align:center;margin:6px 0 16px}
+  h1{margin:0;font-size:clamp(34px,7vw,52px);letter-spacing:.34em;text-indent:.34em;font-weight:600}
+  .stage{
+    position:relative;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);
+    aspect-ratio:4/3.35;background:#22304a;touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  @media (min-width:720px){.stage{aspect-ratio:16/10.5}}
+  canvas#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .badge{
+    position:absolute;top:12px;left:12px;padding:5px 12px;border-radius:999px;
+    background:rgba(10,16,24,.55);color:#f3ead9;font-size:13px;letter-spacing:.12em;
+    backdrop-filter:blur(4px);display:none;
+  }
+  .notebox{
+    position:absolute;top:10px;right:14px;text-align:right;color:#fdf6e7;
+    text-shadow:0 1px 10px rgba(0,0,0,.55);display:none;pointer-events:none;
+  }
+  .notebox .note{font-size:34px;line-height:1;font-weight:600}
+  .notebox .hz{font-size:13px;opacity:.9;margin-top:3px}
+  .waitmsg{
+    position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fdf6e7;
+    font-size:17px;letter-spacing:.1em;text-shadow:0 1px 12px rgba(0,0,0,.6);
+    display:none;pointer-events:none;padding:0 16px;
+  }
+  .timebar{position:absolute;left:0;bottom:0;height:4px;width:0;background:#e8a06a;display:none}
+  .panel{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .how{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.6}
+  .how b{color:var(--accent);font-weight:700;margin-right:.5em}
+  .skyrow{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+  .skyrow .lab{font-size:14px;color:var(--sub);letter-spacing:.14em}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--btn2)}
+  .seg button{
+    min-height:44px;padding:9px 22px;border:none;background:transparent;color:var(--sub);
+    font-size:15px;font-family:inherit;cursor:pointer;letter-spacing:.12em;border-radius:999px;
+  }
+  .seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px}
+  button{
+    min-height:52px;padding:12px 22px;border-radius:10px;border:1px solid transparent;
+    font-size:16px;font-family:inherit;cursor:pointer;letter-spacing:.04em;
+  }
+  button.primary{background:var(--accent);color:var(--accent-ink);flex:1 1 220px;font-weight:700}
+  button.ghost{background:var(--btn2);color:var(--ink);border-color:var(--line);flex:1 1 180px}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.45;cursor:default}
+  .privacy{margin:16px 0 0;color:var(--sub);font-size:13.5px;line-height:1.7}
+  .err{margin:14px 0 0;color:#b23c2a;font-size:14.5px;line-height:1.7;display:none}
+  @media (prefers-color-scheme: dark){.err{color:#f0937c}}
+  .status{font-size:16px;line-height:1.7;margin:0 0 14px}
+  .level{height:8px;border-radius:99px;background:var(--btn2);overflow:hidden;margin:0 0 16px}
+  .level i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7d9b76,#e8a06a,#c0503a);transition:width .08s linear}
+  .hidden{display:none !important}
+  .result-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+  .rtype{font-size:clamp(40px,9vw,60px);font-weight:700;letter-spacing:.14em;line-height:1.1}
+  .ralt{font-size:clamp(22px,5vw,30px);letter-spacing:.04em}
+  .ralt small{font-size:14px;color:var(--sub);margin-right:.4em;letter-spacing:.14em}
+  .rdesc{margin:8px 0 0;color:var(--sub);font-size:15px;line-height:1.7}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:18px 0 6px}
+  .stat{background:var(--panel);padding:14px 16px}
+  @media (min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat .k{font-size:12.5px;color:var(--sub);letter-spacing:.16em}
+  .stat .v{font-size:24px;margin-top:4px;font-weight:600}
+  .stat .v small{font-size:13px;color:var(--sub);font-weight:400}
+  .basis{color:var(--sub);font-size:13px;margin:10px 0 18px;line-height:1.7}
+  .toast{margin:14px 0 0;font-size:14.5px;color:var(--accent);min-height:1.4em}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1 class="serif">声の山脈</h1>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="badge" id="modeBadge"></div>
+    <div class="notebox" id="noteBox">
+      <div class="note serif" id="noteName">–</div>
+      <div class="hz" id="noteHz"></div>
+    </div>
+    <div class="waitmsg serif" id="waitMsg"></div>
+    <div class="timebar" id="timeBar"></div>
+  </div>
+
+  <!-- start -->
+  <section class="panel" id="panelStart">
+    <ul class="how">
+      <li><b>1</b>低い声から高い声まで「あー」と上げる。</li>
+      <li><b>2</b>声の高低が山の形、声の大きさが山の模様になる。</li>
+      <li><b>3</b>止まると終わり。最高音で標高が決まる。</li>
+    </ul>
+    <div class="skyrow">
+      <span class="lab">空</span>
+      <div class="seg" role="group" aria-label="日の出と日の入り">
+        <button id="skyDawn" type="button">日の出</button>
+        <button id="skyDusk" type="button">日の入り</button>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="btnMic">マイクではじめる</button>
+      <button class="ghost" id="btnFinger">指でなぞる</button>
+    </div>
+    <p class="privacy">音声はブラウザの中だけで見る。録音も送信もしない。</p>
+    <p class="err" id="micErr" role="alert"></p>
+  </section>
+
+  <!-- live -->
+  <section class="panel hidden" id="panelLive">
+    <p class="status" id="liveStatus" aria-live="polite"></p>
+    <div class="level" id="levelWrap"><i id="levelBar"></i></div>
+    <div class="btnrow">
+      <button class="primary" id="btnFinish">終わる</button>
+      <button class="ghost" id="btnCancel">やめる</button>
+    </div>
+  </section>
+
+  <!-- result -->
+  <section class="panel hidden" id="panelResult">
+    <div class="result-head">
+      <div class="rtype serif" id="rType">–</div>
+      <div class="ralt"><small>標高</small><span id="rAlt">–</span>m</div>
+    </div>
+    <p class="rdesc" id="rDesc"></p>
+    <div class="stats">
+      <div class="stat"><div class="k">最高音</div><div class="v" id="rTop">–</div></div>
+      <div class="stat"><div class="k">音域</div><div class="v" id="rRange">–</div></div>
+      <div class="stat"><div class="k">安定度</div><div class="v" id="rStab">–</div></div>
+      <div class="stat"><div class="k">声の長さ</div><div class="v" id="rDur">–</div></div>
+    </div>
+    <p class="basis" id="rBasis"></p>
+    <div class="btnrow">
+      <button class="primary" id="btnSave">画像を保存</button>
+      <button class="ghost" id="btnCopy">投稿文をコピー</button>
+      <button class="ghost" id="btnRetry">もう一度</button>
+    </div>
+    <p class="toast" id="toast" aria-live="polite"></p>
+  </section>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var stage=$("stage"), canvas=$("scene"), ctx=canvas.getContext("2d");
+var NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+function noteName(midi){var m=Math.round(midi);return NOTE_NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function midiToHz(m){return 440*Math.pow(2,(m-69)/12)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+function fmt(n){return n.toLocaleString("ja-JP")}
+
+/* sky mode: default by local time (morning = sunrise, evening = sunset) */
+var skyMode=(function(){var h=new Date().getHours();return (h>=4&&h<15)?"dawn":"dusk"})();
+
+/* ---------- seeded rng ---------- */
+function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashTraj(pts){var h=2166136261;for(var i=0;i<pts.length;i++){h^=(Math.round(pts[i].midi*10)+i*7);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ---------- palettes: mode x voice type ---------- */
+function palette(mode,type){
+  var family="std";
+  if(type==="深海型"||type==="嵐型")family="deep";
+  else if(type==="霧型"||type==="丘陵型")family="mist";
+  else if(type==="霊峰型"||type==="断崖型"||type==="高嶺型")family="warm";
+  var P={
+    dawn:{
+      std:{sky:["#33415e","#5d6b8c","#9a8296","#dda08a","#f2cf9e"]},
+      deep:{sky:["#1f2c44","#3d4c66","#6d7186","#c08a72","#e8b98a"]},
+      mist:{sky:["#4a5468","#7c8296","#b09aa0","#e3b394","#f4d3a4"]},
+      warm:{sky:["#33365c","#6b5a7d","#b57a84","#eda06e","#ffd9a0"]},
+      echo:["#93a3ba","#71839f","#52667f"],
+      bands:["#5a6d85","#4a5c72","#61727c","#43576c","#55687a","#3b4f63","#465c66","#2e4156","#3d5364","#283a4e","#354a5a","#223446","#1b2b3e"],
+      ink:"#1a2735",mistRgb:"244,236,222",forest:"#14261f",snowTint:"#f7efdd",
+      sun:"#fff0cd",glow:"255,205,140",light:"255,196,140",
+      snow:["rgba(255,250,240,0.98)","rgba(211,224,238,0.92)"],
+      stars:0.55,fg:"#0e1720"
+    },
+    dusk:{
+      std:{sky:["#131c33","#2c3358","#6b4258","#b85c3e","#e88a4e"]},
+      deep:{sky:["#0e1626","#1f2c44","#3d3a54","#7d4a44","#c46a48"]},
+      mist:{sky:["#232c42","#454a63","#7d5f63","#b5765a","#e0a06a"]},
+      warm:{sky:["#1a1e3d","#463254","#8a4a56","#d06a42","#f09a54"]},
+      echo:["#5d5f7d","#454a68","#333c55"],
+      bands:["#50506c","#414662","#594e64","#39435e","#4b4962","#323c56","#3e4258","#262f47","#343c53","#212a41","#2c354c","#1c2539","#161f30"],
+      ink:"#101826",mistRgb:"238,214,196",forest:"#0e1c18",snowTint:"#f3d9c2",
+      sun:"#ffb37a",glow:"255,150,85",light:"255,140,80",
+      snow:["rgba(255,227,194,0.98)","rgba(185,196,220,0.92)"],
+      stars:1,fg:"#090f16"
+    }
+  };
+  var base=P[mode];
+  return{sky:base[family].sky,echo:base.echo,bands:base.bands,ink:base.ink,
+    mistRgb:base.mistRgb,forest:base.forest,snowTint:base.snowTint,sun:base.sun,
+    glow:base.glow,light:base.light,snow:base.snow,stars:base.stars,fg:base.fg};
+}
+
+/* ---------- geometry: midi -> height fraction ---------- */
+var MIDI_LO=38, MIDI_HI=86;
+function heightFrac(midi){
+  var n=clamp((midi-MIDI_LO)/(MIDI_HI-MIDI_LO),0,1);
+  return 0.16+0.84*Math.pow(n,0.9);
+}
+function ridgePoints(pts,W,H,dur){
+  var baseY=H*0.94, topY=H*0.07, span=baseY-topY, out=[];
+  for(var i=0;i<pts.length;i++){
+    out.push({
+      x:lerp(-W*0.03,W*1.03,clamp(pts[i].t/dur,0,1)),
+      y:baseY-heightFrac(pts[i].midi)*span,
+      midi:pts[i].midi,vol:pts[i].vol,clarity:pts[i].clarity==null?1:pts[i].clarity
+    });
+  }
+  return out;
+}
+function traceSmooth(c,rp){
+  c.moveTo(rp[0].x,rp[0].y);
+  for(var i=0;i<rp.length-1;i++){
+    var p0=rp[Math.max(0,i-1)],p1=rp[i],p2=rp[i+1],p3=rp[Math.min(rp.length-1,i+2)];
+    c.bezierCurveTo(
+      p1.x+(p2.x-p0.x)/6, p1.y+(p2.y-p0.y)/6,
+      p2.x-(p3.x-p1.x)/6, p2.y-(p3.y-p1.y)/6,
+      p2.x,p2.y);
+  }
+}
+function fillRidge(c,rp,H,color,partial){
+  c.beginPath();traceSmooth(c,rp);
+  var lastX=partial?rp[rp.length-1].x:rp[rp.length-1].x;
+  c.lineTo(lastX,H+2);c.lineTo(rp[0].x,H+2);c.closePath();
+  c.fillStyle=color;c.fill();
+}
+function mistBand(c,W,H,yFrac,hFrac,alpha){
+  var g=c.createLinearGradient(0,H*(yFrac-hFrac),0,H*(yFrac+hFrac));
+  g.addColorStop(0,"rgba(243,232,216,0)");
+  g.addColorStop(0.5,"rgba(243,232,216,"+alpha+")");
+  g.addColorStop(1,"rgba(243,232,216,0)");
+  c.fillStyle=g;c.fillRect(0,H*(yFrac-hFrac),W,H*hFrac*2);
+}
+
+/* ---------- woodblock painting ----------
+   Sky = bokashi bands. Mountain = flat mineral-pigment strata areas with
+   carved-line texture from the voice envelope: loud = dense dark lines,
+   quiet = sparse, unstable = broken. Snow = reserved white paper with
+   carved shading. Echo ridges = paler print plates of the same ridge. */
+function hexRgb(h){
+  return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+}
+function mixHex(a,b,t){
+  var A=hexRgb(a),B=hexRgb(b);
+  return"rgb("+Math.round(lerp(A[0],B[0],t))+","+Math.round(lerp(A[1],B[1],t))+","+Math.round(lerp(A[2],B[2],t))+")";
+}
+function skyColorAt(stops,t){
+  var pos=[0,0.34,0.58,0.8,1];
+  for(var i=0;i<4;i++){
+    if(t<=pos[i+1])return mixHex(stops[i],stops[i+1],(t-pos[i])/(pos[i+1]-pos[i]));
+  }
+  return stops[4];
+}
+/* deterministic hash noise so texture does not flicker between frames */
+function hashRand(a,b,seed){
+  var x=(seed|0)^Math.imul(a+1,374761393)^Math.imul(b+1,668265263);
+  x=Math.imul(x^(x>>>13),1274126177);
+  return((x^(x>>>16))>>>0)/4294967296;
+}
+function ridgePath(c,rp,dy){
+  c.moveTo(rp[0].x,rp[0].y+dy);
+  for(var i=1;i<rp.length;i++)c.lineTo(rp[i].x,rp[i].y+dy);
+}
+
+var skyCache={key:"",canvas:null};
+function paintSky(W,H,seed,pal,mode){
+  var key=W+"x"+H+"_"+pal.sky[0]+"_"+mode;
+  if(skyCache.key===key)return skyCache.canvas;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var c=cv.getContext("2d"),rng=mulberry32(seed^0x51ab);
+  /* bokashi: stepped horizontal bands with wavy wiped edges */
+  var bands=26,steps=14,i,s;
+  for(i=0;i<bands;i++){
+    var y0=H*i/bands,y1=H*(i+1)/bands+2;
+    c.beginPath();
+    for(s=0;s<=steps;s++){
+      var x=W*s/steps;
+      var y=y0+Math.sin(s*1.3+i*0.9)*H*0.0022+(hashRand(i,s,seed)-0.5)*H*0.003;
+      if(s===0)c.moveTo(x,y);else c.lineTo(x,y);
+    }
+    c.lineTo(W,y1);c.lineTo(0,y1);c.closePath();
+    c.fillStyle=skyColorAt(pal.sky,(i+0.5)/bands);
+    c.fill();
+  }
+  /* pigment grain in the sky */
+  var gScale=Math.max(1,H/720);
+  c.beginPath();
+  for(i=0;i<650;i++){
+    var gx=rng()*W,gy=rng()*H;
+    c.rect(gx,gy,gScale*(0.8+rng()*1.4),gScale*(0.8+rng()*1.4));
+  }
+  c.fillStyle="rgba(255,248,232,0.055)";c.fill();
+  c.beginPath();
+  for(i=0;i<450;i++){
+    c.rect(rng()*W,rng()*H,gScale*(0.8+rng()*1.3),gScale*(0.8+rng()*1.3));
+  }
+  c.fillStyle="rgba(16,24,38,0.05)";c.fill();
+  /* stars in the upper sky */
+  for(i=0;i<150;i++){
+    var sx=rng()*W,sy=rng()*H*0.4;
+    c.fillStyle="rgba(255,246,226,"+((0.1+rng()*0.55*(1-sy/(H*0.4)))*pal.stars)+")";
+    c.beginPath();c.arc(sx,sy,rng()*1.3+0.4,0,6.29);c.fill();
+  }
+  /* distant birds */
+  c.strokeStyle=mode==="dusk"?"rgba(12,16,26,0.8)":"rgba(30,38,52,0.6)";
+  c.lineWidth=Math.max(1.2,H*0.0022);c.lineCap="round";
+  for(i=0;i<5;i++){
+    var bx=W*(0.1+rng()*0.45),by=H*(0.13+rng()*0.15),bs=H*(0.008+rng()*0.007);
+    c.beginPath();
+    c.moveTo(bx-bs,by);c.quadraticCurveTo(bx-bs*0.4,by-bs*0.7,bx,by);
+    c.quadraticCurveTo(bx+bs*0.4,by-bs*0.7,bx+bs,by);c.stroke();
+  }
+  skyCache={key:key,canvas:cv};
+  return cv;
+}
+function paintSun(c,W,H,sun,pal,seed){
+  var r=H*0.052;
+  /* slight print misregistration: a vermillion plate peeking out */
+  c.beginPath();c.arc(sun.x+H*0.007,sun.y+H*0.005,r,0,6.29);
+  c.fillStyle="rgba(178,74,44,0.5)";c.fill();
+  c.beginPath();c.arc(sun.x,sun.y,r,0,6.29);
+  c.fillStyle=pal.sun;c.fill();
+  /* pigment grain inside the disc */
+  c.save();
+  c.beginPath();c.arc(sun.x,sun.y,r,0,6.29);c.clip();
+  var rng=mulberry32(seed^0x77c3),gs=Math.max(1,H/720);
+  c.beginPath();
+  for(var i=0;i<170;i++){
+    c.rect(sun.x+(rng()-0.5)*r*2,sun.y+(rng()-0.5)*r*2,gs*(0.8+rng()*1.6),gs*(0.8+rng()*1.6));
+  }
+  c.fillStyle="rgba(190,110,60,0.16)";c.fill();
+  c.beginPath();
+  for(i=0;i<110;i++){
+    c.rect(sun.x+(rng()-0.5)*r*2,sun.y+(rng()-0.5)*r*2,gs*(0.8+rng()*1.4),gs*(0.8+rng()*1.4));
+  }
+  c.fillStyle="rgba(255,252,240,0.20)";c.fill();
+  c.restore();
+  c.beginPath();c.arc(sun.x,sun.y,r,0,6.29);
+  c.strokeStyle="rgba(150,80,45,0.35)";c.lineWidth=Math.max(1,H*0.002);c.stroke();
+}
+
+/* kasuri mist: dry-brush broken horizontal strokes, not a soft gradient */
+function mistBand(c,W,H,yFrac,hFrac,alpha,pal,seed){
+  var rows=6,segW=W/44;
+  c.lineCap="round";
+  for(var row=0;row<rows;row++){
+    var v=row/(rows-1);
+    var y=H*yFrac+(v-0.5)*H*hFrac*2;
+    var a=alpha*Math.sin(Math.PI*clamp(v,0.04,0.96));
+    c.beginPath();
+    for(var s=0;s<44;s++){
+      if(hashRand(s,row*13+3,seed)<0.30)continue;
+      var x=s*segW+(hashRand(s,row,seed)-0.5)*segW*0.5;
+      var len=segW*(0.75+hashRand(row,s,seed)*0.95);
+      var yy=y+(hashRand(s,row*7,seed)-0.5)*H*0.006;
+      c.moveTo(x,yy);c.lineTo(x+len,yy+(hashRand(row*3,s,seed)-0.5)*H*0.004);
+    }
+    c.strokeStyle="rgba("+pal.mistRgb+","+a+")";
+    c.lineWidth=Math.max(1.5,H*hFrac*2/rows*0.8);
+    c.stroke();
+  }
+}
+
+/* echo ridges: paler print plates of the same voice ridge, offset like a
+   real multi-block print so they peek out from behind the main mountain */
+function echoRidge(rp,W,H,scaleH,shiftX,delay,wobble,seed,partial,lift){
+  var baseY=H*0.94,out=[],n=rp.length;
+  for(var i=0;i<n;i++){
+    var src=rp[clamp(i-delay,0,n-1)];
+    var y=baseY-lift*H-(baseY-src.y)*scaleH+Math.sin(i*0.35+seed%9)*H*wobble;
+    out.push({x:src.x+shiftX*W,y:y});
+  }
+  out.unshift({x:-W*0.06,y:out[0].y+H*0.03});
+  if(!partial)out.push({x:W*1.06,y:out[out.length-1].y+H*0.03});
+  return out;
+}
+function paintEcho(c,W,H,rp,color,pal,partial){
+  fillRidge(c,rp,H,color,partial);
+  c.save();
+  c.beginPath();ridgePath(c,rp,0);
+  c.lineTo(rp[rp.length-1].x,H+2);c.lineTo(rp[0].x,H+2);c.closePath();c.clip();
+  [0.032,0.07,0.115].forEach(function(off){
+    c.beginPath();ridgePath(c,rp,H*off);
+    c.strokeStyle="rgba(20,30,44,0.15)";
+    c.lineWidth=Math.max(1,H*0.002);c.stroke();
+  });
+  c.restore();
+  c.beginPath();ridgePath(c,rp,0);
+  c.strokeStyle="rgba(20,30,44,0.42)";
+  c.lineWidth=Math.max(1.3,H*0.0028);c.lineJoin="round";c.stroke();
+}
+
+/* ---------- main mountain: pigment strata + carved lines ---------- */
+function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
+  if(rp.length<2)return;
+  var rng=mulberry32(seed^0x9e3779b9);
+  var peak=rp[0];rp.forEach(function(p){if(p.y<peak.y)peak=p});
+
+  /* sample the ridge into columns carrying volume / roughness */
+  var cols=clamp(Math.round(W/13),70,115);
+  var colX=[],colY=[],colVol=[],colRough=[],ci;
+  var x0=rp[0].x,x1=rp[rp.length-1].x;
+  for(ci=0;ci<cols;ci++){
+    var u=ci/(cols-1),fi=u*(rp.length-1);
+    var i0=Math.floor(fi),i1=Math.min(rp.length-1,i0+1),fr=fi-i0;
+    colX.push(lerp(x0,x1,u));
+    colY.push(lerp(rp[i0].y,rp[i1].y,fr));
+    colVol.push(clamp(lerp(rp[i0].vol,rp[i1].vol,fr),0,1));
+    var ia=Math.max(0,i0-1),ib=Math.min(rp.length-1,i0+1);
+    colRough.push(clamp(Math.abs(rp[ia].midi-2*rp[i0].midi+rp[ib].midi)*2.2,0,1));
+  }
+  function spread(vol){return 1.18-0.38*vol} /* loud voice compresses strata */
+  function bandY(k,ci2){
+    var depth=BAND_DEPTHS[k];
+    return colY[ci2]+depth*H*spread(colVol[ci2])
+      +Math.sin(ci2*0.55+k*1.7+(seed%5))*H*0.004
+      +(hashRand(ci2,k*3,seed)-0.5)*H*0.007*(0.5+colRough[ci2]);
+  }
+
+  c.beginPath();traceSmooth(c,rp);
+  c.lineTo(partial?rp[rp.length-1].x:W*1.05,H+2);c.lineTo(-W*0.05,H+2);c.closePath();
+  c.fillStyle=pal.bands[pal.bands.length-1];c.fill();
+  c.save();c.clip();
+
+  /* flat mineral-pigment strata areas following the ridge contour */
+  for(var k=0;k<BAND_DEPTHS.length-1;k++){
+    c.beginPath();
+    for(ci=0;ci<cols;ci++){
+      var yTop=k===0?colY[ci]-H*0.01:bandY(k,ci);
+      if(ci===0)c.moveTo(colX[ci],yTop);else c.lineTo(colX[ci],yTop);
+    }
+    for(ci=cols-1;ci>=0;ci--)c.lineTo(colX[ci],bandY(k+1,ci));
+    c.closePath();
+    c.fillStyle=pal.bands[Math.min(k,pal.bands.length-1)];
+    c.fill();
+  }
+  /* kasuri dry-brush edges along the strata boundaries */
+  c.lineCap="round";
+  c.beginPath();
+  for(k=1;k<BAND_DEPTHS.length-1;k++){
+    for(ci=0;ci<cols-1;ci++){
+      if(hashRand(ci,k*17,seed)<0.45)continue;
+      c.moveTo(colX[ci],bandY(k,ci)+H*0.004);
+      c.lineTo(colX[ci+1],bandY(k,ci+1)+H*0.004);
+    }
+  }
+  c.strokeStyle="rgba("+pal.mistRgb+",0.16)";
+  c.lineWidth=Math.max(1.2,H*0.0034);c.stroke();
+
+  /* flat slope washes: stepped tones, no gradient */
+  for(ci=0;ci<cols-1;ci++){
+    var dx=Math.max(1,colX[ci+1]-colX[ci]);
+    var slope=(colY[ci+1]-colY[ci])/dx;
+    if(Math.abs(slope)<0.09)continue;
+    var a;
+    if(slope<0)a=slope<-0.55?0.11:slope<-0.28?0.075:0.045;
+    else a=slope>0.55?0.14:slope>0.28?0.10:0.06;
+    c.beginPath();
+    c.moveTo(colX[ci],colY[ci]-H*0.01);c.lineTo(colX[ci+1],colY[ci+1]-H*0.01);
+    c.lineTo(colX[ci+1],H);c.lineTo(colX[ci],H);c.closePath();
+    c.fillStyle=slope<0?"rgba("+pal.light+","+a+")":"rgba(9,15,24,"+a+")";
+    c.fill();
+  }
+
+  /* pigment pooling along the strata edges */
+  for(var n=0;n<110;n++){
+    var pc=Math.floor(rng()*cols),pk=1+Math.floor(rng()*(BAND_DEPTHS.length-2));
+    var px=colX[pc]+(rng()-0.5)*W*0.03;
+    var py=bandY(pk,pc)+(rng()-0.5)*H*0.01;
+    var rx=W*(0.02+rng()*0.05),ry=H*(0.006+rng()*0.014);
+    c.beginPath();
+    if(c.ellipse)c.ellipse(px,py,rx,ry,0,0,6.29);
+    else{c.save();c.translate(px,py);c.scale(1,ry/rx);c.arc(0,0,rx,0,6.29);c.restore()}
+    c.fillStyle=rng()<0.7
+      ?"rgba(18,30,48,"+(0.05+rng()*0.07)+")"
+      :"rgba(150,96,58,"+(0.04+rng()*0.05)+")";
+    c.fill();
+  }
+
+  /* carved lines flowing along the ridge: the voice waveform as hori-ato.
+     Loud = dense, dark, thick. Quiet = sparse. Unstable = broken. */
+  var rows=40;
+  var darkBuckets=[[],[],[],[]],lightSegs=[];
+  for(var r=1;r<=rows;r++){
+    var rowDepth=r*H*0.0165;
+    for(ci=0;ci<cols-1;ci++){
+      var vol=(colVol[ci]+colVol[ci+1])/2;
+      var rough=(colRough[ci]+colRough[ci+1])/2;
+      var gate=hashRand(ci*3+1,r*7,seed);
+      if(gate>0.22+0.78*vol)continue;
+      if(hashRand(ci,r*11,seed)<rough*0.45)continue;
+      var jy1=(hashRand(ci,r,seed)-0.5)*H*(0.004+0.011*rough);
+      var jy2=(hashRand(ci+1,r,seed)-0.5)*H*(0.004+0.011*rough);
+      var y1=colY[ci]+rowDepth*spread(colVol[ci])+jy1;
+      var y2=colY[ci+1]+rowDepth*spread(colVol[ci+1])+jy2;
+      if(y1>H*0.985&&y2>H*0.985)continue;
+      var seg=[colX[ci],y1,colX[ci+1],y2];
+      if(r%5===0&&vol>0.3)lightSegs.push(seg);
+      else darkBuckets[vol<0.25?0:vol<0.45?1:vol<0.65?2:3].push(seg);
+    }
+  }
+  var bucketAlpha=[0.17,0.27,0.39,0.52];
+  var bucketWidth=[0.0022,0.0028,0.0036,0.0045];
+  for(var b=0;b<4;b++){
+    if(!darkBuckets[b].length)continue;
+    c.beginPath();
+    darkBuckets[b].forEach(function(sg){c.moveTo(sg[0],sg[1]);c.lineTo(sg[2],sg[3])});
+    c.strokeStyle="rgba(13,21,32,"+bucketAlpha[b]+")";
+    c.lineWidth=Math.max(1,H*bucketWidth[b]);c.stroke();
+  }
+  if(lightSegs.length){
+    c.beginPath();
+    lightSegs.forEach(function(sg){c.moveTo(sg[0],sg[1]);c.lineTo(sg[2],sg[3])});
+    c.strokeStyle="rgba("+pal.mistRgb+",0.20)";
+    c.lineWidth=Math.max(1,H*0.0026);c.stroke();
+  }
+
+  /* gully strokes carved down from the ridge */
+  c.beginPath();
+  for(ci=0;ci<cols;ci+=2){
+    if(hashRand(ci,99,seed)>0.35+colRough[ci]*0.4)continue;
+    var gx=colX[ci],gy=colY[ci]+H*0.012;
+    var len=H*(0.04+hashRand(ci,55,seed)*0.09)*(0.6+colVol[ci]*0.7);
+    var drift=(hashRand(ci,77,seed)-0.5)*W*0.014;
+    c.moveTo(gx,gy);
+    c.quadraticCurveTo(gx+drift*0.3,gy+len*0.5,gx+drift,gy+len);
+  }
+  c.strokeStyle="rgba(13,21,32,0.30)";
+  c.lineWidth=Math.max(1.2,H*0.0028);c.stroke();
+
+  /* forest hatching near the base */
+  c.beginPath();
+  for(n=0;n<430;n++){
+    var fu=rng(),fc=Math.min(cols-1,Math.floor(fu*cols));
+    var fx=colX[fc]+(rng()-0.5)*W*0.015;
+    var fy=H*(0.855+rng()*0.12);
+    if(fy<colY[fc]+H*0.10)continue;
+    var fl=H*(0.014+rng()*0.022);
+    c.moveTo(fx,fy);c.lineTo(fx+(rng()-0.5)*W*0.004,fy-fl);
+  }
+  c.strokeStyle=pal.forest;c.globalAlpha=0.42;
+  c.lineWidth=Math.max(1.1,H*0.0022);c.stroke();c.globalAlpha=1;
+
+  /* pigment speckle over the whole face */
+  var gs=Math.max(1,H/720);
+  c.beginPath();
+  for(n=0;n<620;n++){
+    var sc=Math.floor(rng()*cols);
+    var sx2=colX[sc]+(rng()-0.5)*W*0.02;
+    var sy2=colY[sc]+Math.pow(rng(),1.3)*(H-colY[sc]);
+    c.rect(sx2,sy2,gs*(0.8+rng()*1.5),gs*(0.8+rng()*1.5));
+  }
+  c.fillStyle="rgba(240,246,252,0.06)";c.fill();
+  c.beginPath();
+  for(n=0;n<520;n++){
+    var sc2=Math.floor(rng()*cols);
+    var sx3=colX[sc2]+(rng()-0.5)*W*0.02;
+    var sy3=colY[sc2]+Math.pow(rng(),1.3)*(H-colY[sc2]);
+    c.rect(sx3,sy3,gs*(0.8+rng()*1.5),gs*(0.8+rng()*1.5));
+  }
+  c.fillStyle="rgba(10,16,26,0.07)";c.fill();
+
+  /* snow: reserved white paper where the voice was high and strong,
+     lower edge tonguing down the gullies, carved shading lines inside */
+  var snowLine=lerp(0.94,0.56,snow01);
+  var span=H*0.94-H*0.07;
+  var runs=[],cur=null,j;
+  for(j=0;j<rp.length;j++){
+    var snowy=heightFrac(rp[j].midi)>snowLine&&rp[j].vol>0.22;
+    if(snowy){if(!cur)cur=[];cur.push(j)}
+    else if(cur){runs.push(cur);cur=null}
+  }
+  if(cur)runs.push(cur);
+  runs.forEach(function(run){
+    if(run.length<2)return;
+    var depths=run.map(function(idx,ri){
+      var p=rp[idx];
+      var base=(heightFrac(p.midi)-snowLine)*span*(0.7+p.vol*0.6);
+      var tongue=0.55+0.95*hashRand(idx,31,seed);
+      return clamp(base*tongue,H*0.010,H*0.115);
+    });
+    depths=depths.map(function(d,ri){
+      var a=depths[Math.max(0,ri-1)],bb=depths[Math.min(depths.length-1,ri+1)];
+      return(a+d*2+bb)/4;
+    });
+    c.beginPath();
+    c.moveTo(rp[run[0]].x,rp[run[0]].y-H*0.004);
+    for(var m2=1;m2<run.length;m2++)c.lineTo(rp[run[m2]].x,rp[run[m2]].y-H*0.004);
+    for(var m3=run.length-1;m3>=0;m3--){
+      c.lineTo(rp[run[m3]].x,rp[run[m3]].y+depths[m3]);
+    }
+    c.closePath();
+    c.fillStyle=pal.snowTint;c.fill();
+    /* carved shading inside the snow */
+    c.beginPath();
+    for(var m4=0;m4<run.length;m4+=2){
+      var pp=rp[run[m4]];
+      var gl=depths[m4]*0.78;
+      var gdx=(hashRand(run[m4],43,seed)-0.5)*W*0.012;
+      c.moveTo(pp.x,pp.y+H*0.006);
+      c.quadraticCurveTo(pp.x+gdx*0.3,pp.y+gl*0.5,pp.x+gdx,pp.y+gl);
+    }
+    c.strokeStyle="rgba(70,92,124,0.34)";
+    c.lineWidth=Math.max(1,H*0.0024);c.stroke();
+    c.beginPath();
+    [0.38,0.68].forEach(function(fr2){
+      for(var m5=0;m5<run.length-1;m5++){
+        if(hashRand(run[m5],Math.round(fr2*100),seed)<0.3)continue;
+        c.moveTo(rp[run[m5]].x,rp[run[m5]].y+depths[m5]*fr2);
+        c.lineTo(rp[run[m5+1]].x,rp[run[m5+1]].y+depths[m5+1]*fr2);
+      }
+    });
+    c.strokeStyle="rgba(70,92,124,0.26)";c.stroke();
+    /* ink outline along the snow's lower edge */
+    c.beginPath();
+    for(var m6=0;m6<run.length;m6++){
+      var px2=rp[run[m6]].x,py2=rp[run[m6]].y+depths[m6];
+      if(m6===0)c.moveTo(px2,py2);else c.lineTo(px2,py2);
+    }
+    c.strokeStyle="rgba(26,39,53,0.45)";
+    c.lineWidth=Math.max(1.1,H*0.0022);c.stroke();
+  });
+
+  /* mist where the voice was quiet or breathy */
+  for(j=0;j<rp.length;j++){
+    var p2=rp[j];
+    var quiet=clamp((0.16-p2.vol)/0.16,0,1);
+    var breathy=clamp((0.92-p2.clarity)/0.25,0,1);
+    var amt=Math.max(quiet,breathy*0.8);
+    if(amt<0.35||j%3!==0)continue;
+    mistBand(c,W,H,(p2.y+H*0.10)/H,0.022,0.30*amt,pal,seed+j);
+  }
+  c.restore();
+
+  /* bold carved ridge line, with a misregistered vermillion plate under it */
+  function carvedRidge(dy,dx){
+    c.beginPath();
+    for(var i=0;i<rp.length;i++){
+      var jx=rp[i].x+dx+(hashRand(i,7,seed)-0.5)*W*0.0012;
+      var jy=rp[i].y+dy+(hashRand(i,9,seed)-0.5)*H*0.0024;
+      if(i===0)c.moveTo(jx,jy);else c.lineTo(jx,jy);
+    }
+  }
+  c.lineJoin="round";c.lineCap="round";
+  carvedRidge(H*0.004,W*0.0035);
+  c.strokeStyle="rgba(178,74,44,0.38)";
+  c.lineWidth=Math.max(1.6,H*0.0042);c.stroke();
+  carvedRidge(0,0);
+  c.strokeStyle=pal.ink;
+  c.lineWidth=Math.max(2.2,H*0.0058);c.stroke();
+  /* broken second carved line just below the ridge */
+  c.beginPath();
+  for(ci=0;ci<cols-1;ci++){
+    if(hashRand(ci,21,seed)<0.35)continue;
+    c.moveTo(colX[ci],colY[ci]+H*0.013);
+    c.lineTo(colX[ci+1],colY[ci+1]+H*0.013);
+  }
+  c.strokeStyle="rgba(13,21,32,0.35)";
+  c.lineWidth=Math.max(1.1,H*0.0022);c.stroke();
+  /* kasuri paper flecks just under the ridge */
+  c.beginPath();
+  for(ci=0;ci<cols-1;ci++){
+    if(hashRand(ci,23,seed)<0.5)continue;
+    c.moveTo(colX[ci],colY[ci]+H*0.007);
+    c.lineTo(colX[ci+1],colY[ci+1]+H*0.007);
+  }
+  c.strokeStyle="rgba("+pal.mistRgb+",0.4)";
+  c.lineWidth=Math.max(1.2,H*0.0032);c.stroke();
+}
+var BAND_DEPTHS=[0,0.028,0.062,0.102,0.15,0.205,0.27,0.345,0.43,0.525,0.635,0.76,0.92,1.3];
+
+function paintForeground(c,W,H,seed,pal){
+  var rng=mulberry32(seed^0x51ab);
+  mistBand(c,W,H,0.928,0.02,0.22,pal,seed+5);
+  var pts=[],n=18,i;
+  for(i=0;i<=n;i++){
+    var u=i/n;
+    pts.push({x:lerp(-W*0.05,W*1.05,u),
+      y:H*(0.968-Math.abs(Math.sin(u*5.1+seed%7))*0.024-rng()*0.007)});
+  }
+  fillRidge(c,pts,H,pal.fg);
+  /* kasuri flecks along the foreground edge */
+  c.beginPath();
+  for(i=0;i<n;i++){
+    if(hashRand(i,3,seed)<0.4)continue;
+    c.moveTo(pts[i].x,pts[i].y+H*0.005);
+    c.lineTo(pts[i+1].x,pts[i+1].y+H*0.005);
+  }
+  c.strokeStyle="rgba("+pal.mistRgb+",0.22)";
+  c.lineWidth=Math.max(1.2,H*0.003);c.stroke();
+  /* pine silhouettes: trunk with layered umbrella canopies */
+  c.fillStyle=pal.fg;
+  for(var t=0;t<9;t++){
+    var u2=0.04+rng()*0.92,idx=Math.min(n,Math.floor(u2*n));
+    var x=pts[idx].x,y=pts[idx].y+H*0.006,s=H*(0.05+rng()*0.045);
+    c.fillRect(x-s*0.03,y-s*0.4,s*0.06,s*0.4);
+    for(var layer=0;layer<3;layer++){
+      var cy=y-s*(0.34+layer*0.2);
+      var rx=s*(0.52-layer*0.13),ry=s*0.11;
+      c.beginPath();
+      if(c.ellipse)c.ellipse(x,cy,rx,ry,0,0,6.29);
+      else{c.save();c.translate(x,cy);c.scale(1,ry/rx);c.arc(0,0,rx,0,6.29);c.restore()}
+      c.fill();
+    }
+  }
+}
+var noiseCanvas=null;
+function washiGrain(c,W,H){
+  if(!noiseCanvas){
+    noiseCanvas=document.createElement("canvas");
+    noiseCanvas.width=noiseCanvas.height=260;
+    var nc=noiseCanvas.getContext("2d"),img=nc.createImageData(260,260),rng=mulberry32(12345);
+    for(var i=0;i<img.data.length;i+=4){
+      var v=Math.floor(rng()*255);
+      img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;
+    }
+    nc.putImageData(img,0,0);
+    nc.strokeStyle="rgba(255,252,244,0.5)";nc.lineWidth=1;
+    for(var f=0;f<260;f++){
+      var fx=rng()*260,fy=rng()*260,fl=4+rng()*14,fa=rng()*0.6-0.3;
+      nc.beginPath();nc.moveTo(fx,fy);
+      nc.lineTo(fx+Math.cos(fa)*fl,fy+Math.sin(fa)*fl);nc.stroke();
+    }
+  }
+  c.save();c.globalAlpha=0.055;
+  c.fillStyle=c.createPattern(noiseCanvas,"repeat");
+  c.fillRect(0,0,W,H);c.restore();
+}
+/* opts: {mode,type,detailed,sun:{x,y}|null} */
+function paintScene(c,W,H,pts,dur,seed,snow01,opts){
+  var pal=palette(opts.mode,opts.type);
+  var rp=ridgePoints(pts,W,H,dur);
+  c.drawImage(paintSky(W,H,seed,pal,opts.mode),0,0);
+  var peak=rp[0]||{x:W*0.7,y:H*0.3};
+  rp.forEach(function(p){if(p.y<peak.y)peak=p});
+  var sun=opts.sun;
+  if(!sun){
+    sun=opts.mode==="dawn"
+      ?{x:peak.x,y:Math.max(H*0.10,peak.y-H*0.075)}
+      :{x:peak.x,y:Math.min(H*0.78,peak.y+H*0.02)};
+  }
+  paintSun(c,W,H,sun,pal,seed);
+  if(rp.length>=2){
+    /* the range behind is the same voice, printed plate over plate */
+    paintEcho(c,W,H,echoRidge(rp,W,H,0.66,-0.16,10,0.006,seed+11,opts.partial,0.07),pal.echo[0],pal,opts.partial);
+    mistBand(c,W,H,0.62,0.026,0.26,pal,seed+101);
+    paintEcho(c,W,H,echoRidge(rp,W,H,0.80,0.09,6,0.005,seed+23,opts.partial,0.05),pal.echo[1],pal,opts.partial);
+    mistBand(c,W,H,0.73,0.024,0.24,pal,seed+103);
+    paintEcho(c,W,H,echoRidge(rp,W,H,0.92,-0.05,3,0.004,seed+37,opts.partial,0.03),pal.echo[2],pal,opts.partial);
+    mistBand(c,W,H,0.83,0.022,0.20,pal,seed+107);
+    paintMountain(c,W,H,rp,seed,pal,snow01,opts.detailed,opts.partial);
+  }
+  paintForeground(c,W,H,seed,pal);
+  if(opts.detailed)washiGrain(c,W,H);
+  return rp;
+}
+
+/* ---------- trajectory processing & stats ---------- */
+function smoothPts(pts){
+  if(pts.length<5)return pts.slice();
+  var kernel=[1,2,3,2,1],cur=pts;
+  for(var pass=0;pass<2;pass++){
+    var out=[];
+    for(var i=0;i<cur.length;i++){
+      var sum=0,wsum=0,vol=0,clar=0;
+      for(var k=-2;k<=2;k++){
+        var j=clamp(i+k,0,cur.length-1),w=kernel[k+2];
+        sum+=cur[j].midi*w;vol+=cur[j].vol*w;
+        clar+=(cur[j].clarity==null?1:cur[j].clarity)*w;wsum+=w;
+      }
+      out.push({t:cur[i].t,midi:sum/wsum,vol:vol/wsum,clarity:clar/wsum});
+    }
+    cur=out;
+  }
+  return cur;
+}
+function percentile(sorted,p){
+  if(!sorted.length)return 0;
+  return sorted[clamp(Math.round(p*(sorted.length-1)),0,sorted.length-1)];
+}
+var TYPES={
+  "嵐型":"声の揺れが大きい。",
+  "深海型":"低い声が中心。",
+  "断崖型":"一気に上がった。",
+  "連峰型":"上がり下がりが多い。",
+  "霊峰型":"高くて安定している。",
+  "霧型":"声が小さい。",
+  "丘陵型":"音域が狭い。",
+  "高嶺型":"高い音まで出た。",
+  "尾根型":"中くらいの高さで続いた。"
+};
+function analyze(rawPts,mode){
+  var pts=smoothPts(rawPts);
+  var dur=pts[pts.length-1].t;
+  var midis=pts.map(function(p){return p.midi}).sort(function(a,b){return a-b});
+  var maxMidi=percentile(midis,0.985), minMidi=percentile(midis,0.015);
+  var range=Math.max(0,maxMidi-minMidi);
+  var sd=0,cnt=0;
+  for(var i=1;i<pts.length-1;i++){sd+=Math.abs(pts[i-1].midi-2*pts[i].midi+pts[i+1].midi);cnt++}
+  var stability=Math.round(clamp(98-(cnt?sd/cnt:0)*240,4,99));
+  var volSum=0,volMax=0,clarSum=0;
+  pts.forEach(function(p){volSum+=p.vol;volMax=Math.max(volMax,p.vol);clarSum+=(p.clarity==null?1:p.clarity)});
+  var avgVol=volSum/pts.length, avgClar=clarSum/pts.length;
+  var steep=0;
+  for(var a=0;a<pts.length;a++)for(var b=a+1;b<pts.length&&pts[b].t-pts[a].t<=0.45;b++)
+    steep=Math.max(steep,pts[b].midi-pts[a].midi);
+  var peaks=0,lastPeak=-99;
+  for(var q=2;q<pts.length-2;q++){
+    if(pts[q].midi>pts[q-1].midi&&pts[q].midi>=pts[q+1].midi&&
+       pts[q].midi-Math.min(pts[q-2].midi,pts[q+2].midi)>2.2&&q-lastPeak>8){
+      peaks++;lastPeak=q;
+    }
+  }
+  var type;
+  if(stability<38)type="嵐型";
+  else if(maxMidi<=55&&range<14)type="深海型";
+  else if(steep>=10&&range>=12)type="断崖型";
+  else if(peaks>=3&&range>=10)type="連峰型";
+  else if(maxMidi>=75&&stability>=72)type="霊峰型";
+  else if(mode==="voice"&&(avgVol<=0.16||avgClar<0.87))type="霧型";
+  else if(range<=7&&maxMidi<68)type="丘陵型";
+  else if(maxMidi>=72)type="高嶺型";
+  else type="尾根型";
+  return{pts:pts,dur:dur,maxMidi:maxMidi,minMidi:minMidi,range:range,
+    stability:stability,avgVol:avgVol,type:type,
+    altitude:Math.max(90,Math.round((maxMidi-40)*86)),
+    snow01:clamp(0.18+avgVol*0.85+volMax*0.15,0.12,1),
+    seed:hashTraj(pts),mode:mode,sky:skyMode,playedAt:new Date()};
+}
+
+/* ---------- canvas sizing / state ---------- */
+var CW=0,CH=0;
+function sizeCanvas(){
+  var r=stage.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+  CW=Math.round(r.width*dpr);CH=Math.round(r.height*dpr);
+  canvas.width=CW;canvas.height=CH;
+  skyCache.key="";
+}
+window.addEventListener("resize",function(){sizeCanvas();redrawCurrent()});
+var state="start";
+var samplePts=(function(){
+  var pts=[],rng=mulberry32(777);
+  function g(u,mu,sig){var d=(u-mu)/sig;return Math.exp(-d*d)}
+  for(var i=0;i<=110;i++){
+    var u=i/110;
+    var midi=45+13*g(u,0.30,0.13)+27.5*g(u,0.74,0.14)
+      +Math.sin(u*17)*0.9+Math.sin(u*41)*0.35+(rng()-0.5)*0.3;
+    if(u>0.92)midi-=(u-0.92)*90;
+    var vol=clamp(0.34+0.2*g(u,0.30,0.15)+0.46*g(u,0.74,0.2)-0.2*g(u,0.52,0.08),0.14,0.9);
+    pts.push({t:u*8,midi:midi,vol:vol,clarity:0.96});
+  }
+  return pts;
+})();
+var lastResult=null;
+function redrawCurrent(){
+  if(!CW)return;
+  if(state==="result"&&lastResult){
+    paintScene(ctx,CW,CH,lastResult.pts,lastResult.dur,lastResult.seed,lastResult.snow01,
+      {mode:lastResult.sky,type:lastResult.type,detailed:true});
+  }else if(state==="start"){
+    paintScene(ctx,CW,CH,smoothPts(samplePts),8,424242,0.62,
+      {mode:skyMode,type:null,detailed:true});
+  }
+}
+function showPanel(name){
+  $("panelStart").classList.toggle("hidden",name!=="start");
+  $("panelLive").classList.toggle("hidden",name!=="live");
+  $("panelResult").classList.toggle("hidden",name!=="result");
+}
+function setBadge(text){
+  var b=$("modeBadge");
+  if(text){b.textContent=text;b.style.display="block"}else b.style.display="none";
+}
+function syncSkyButtons(){
+  $("skyDawn").classList.toggle("on",skyMode==="dawn");
+  $("skyDusk").classList.toggle("on",skyMode==="dusk");
+}
+$("skyDawn").addEventListener("click",function(){skyMode="dawn";syncSkyButtons();redrawCurrent()});
+$("skyDusk").addEventListener("click",function(){skyMode="dusk";syncSkyButtons();redrawCurrent()});
+
+/* ---------- pitch detection (autocorrelation) ---------- */
+function detectPitch(buf,sampleRate){
+  var SIZE=buf.length,rms=0,i;
+  for(i=0;i<SIZE;i++)rms+=buf[i]*buf[i];
+  rms=Math.sqrt(rms/SIZE);
+  if(rms<0.011)return{freq:-1,rms:rms,clarity:0};
+  var r1=0,r2=SIZE-1,thres=0.2;
+  for(i=0;i<SIZE/2;i++)if(Math.abs(buf[i])<thres){r1=i;break}
+  for(i=1;i<SIZE/2;i++)if(Math.abs(buf[SIZE-i])<thres){r2=SIZE-i;break}
+  var b=buf.slice(r1,r2),n=b.length;
+  if(n<64)return{freq:-1,rms:rms,clarity:0};
+  var corr=new Float32Array(n);
+  for(var lag=0;lag<n;lag++){
+    var sum=0;
+    for(i=0;i<n-lag;i++)sum+=b[i]*b[i+lag];
+    corr[lag]=sum/(n-lag); /* normalize so longer lags are not penalized */
+  }
+  /* search only lags that correspond to a singing voice (52-1500 Hz) */
+  var minLag=Math.max(2,Math.floor(sampleRate/1500));
+  var maxLag=Math.min(n-2,Math.ceil(sampleRate/52));
+  if(maxLag<=minLag)return{freq:-1,rms:rms,clarity:0};
+  var maxVal=-1,maxPos=-1;
+  for(i=minLag;i<=maxLag;i++)if(corr[i]>maxVal){maxVal=corr[i];maxPos=i}
+  if(maxPos<=0)return{freq:-1,rms:rms,clarity:0};
+  var clarity=corr[0]>0?maxVal/corr[0]:0;
+  /* take the first strong peak, not a later subharmonic of it */
+  for(i=minLag+1;i<maxPos;i++){
+    if(corr[i]>=corr[i-1]&&corr[i]>=corr[i+1]&&corr[i]>=0.92*maxVal){maxPos=i;break}
+  }
+  if(clarity<0.82)return{freq:-1,rms:rms,clarity:clarity};
+  var x1=corr[maxPos-1]||0,x2=corr[maxPos],x3=corr[maxPos+1]||0;
+  var a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;
+  var shift=a? -bb/(2*a):0;
+  var freq=sampleRate/(maxPos+shift);
+  if(freq<52||freq>1500)return{freq:-1,rms:rms,clarity:clarity};
+  return{freq:freq,rms:rms,clarity:clarity};
+}
+
+/* ---------- live painting: sun tied to the voice ---------- */
+function liveSun(elapsed,currentMidi){
+  var progress=clamp(elapsed/12,0,1);
+  var hf=currentMidi==null?0.25:heightFrac(currentMidi);
+  if(skyMode==="dawn"){
+    /* sun climbs as pitch rises */
+    return{x:CW*lerp(0.18,0.78,progress),y:CH*lerp(0.66,0.14,hf)};
+  }
+  /* sun sinks and warms as the take goes on and pitch falls */
+  return{x:CW*lerp(0.22,0.78,progress),
+         y:CH*clamp(lerp(0.26,0.70,progress)+(0.5-hf)*0.12,0.12,0.8)};
+}
+function paintLive(pts,elapsed,seed,currentMidi){
+  if(!CW)return;
+  var dur=Math.max(elapsed,4);
+  var drawPts=pts.length>=2?smoothPts(pts):pts;
+  if(drawPts.length>=2){
+    var rp=paintScene(ctx,CW,CH,drawPts,dur,seed,0.5,
+      {mode:skyMode,type:null,detailed:true,partial:true,sun:liveSun(elapsed,currentMidi)});
+    var last=rp[rp.length-1];
+    var gg=ctx.createRadialGradient(last.x,last.y,0,last.x,last.y,CH*0.07);
+    gg.addColorStop(0,"rgba(255,230,190,0.9)");gg.addColorStop(1,"rgba(255,230,190,0)");
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(last.x,last.y,CH*0.07,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.arc(last.x,last.y,Math.max(3,CH*0.008),0,6.29);
+    ctx.fillStyle="#fff3da";ctx.fill();
+  }else{
+    paintScene(ctx,CW,CH,[{t:0,midi:40,vol:0,clarity:1},{t:1,midi:40,vol:0,clarity:1}],
+      1,seed,0,{mode:skyMode,type:null,detailed:true,sun:liveSun(0,currentMidi)});
+  }
+}
+
+/* ---------- voice session ---------- */
+var audioCtx=null,analyser=null,micStream=null,rafId=null;
+var rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,seed:1};
+var MAX_SEC=12,SILENCE_SEC=1.5;
+function stopMic(){
+  if(rafId)cancelAnimationFrame(rafId);rafId=null;
+  if(micStream){micStream.getTracks().forEach(function(t){t.stop()});micStream=null}
+  if(audioCtx){audioCtx.close().catch(function(){});audioCtx=null}
+  analyser=null;
+}
+function beginLiveUI(mode){
+  showPanel("live");
+  $("noteBox").style.display=mode==="voice"?"block":"none";
+  $("timeBar").style.display="block";$("timeBar").style.width="0";
+  $("levelWrap").style.display=mode==="voice"?"block":"none";
+  setBadge(mode==="finger"?"指モード":null);
+}
+function endLiveUI(){
+  $("noteBox").style.display="none";
+  $("waitMsg").style.display="none";
+  $("timeBar").style.display="none";
+}
+function startVoice(){
+  var err=$("micErr");err.style.display="none";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    err.textContent="マイクが使えない。「指でなぞる」でどうぞ。";
+    err.style.display="block";return;
+  }
+  $("btnMic").disabled=true;$("btnMic").textContent="準備中…";
+  var constraints={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};
+  navigator.mediaDevices.getUserMedia(constraints)
+    .catch(function(e){
+      if(e&&(e.name==="OverconstrainedError"||e.name==="ConstraintNotSatisfiedError"))
+        return navigator.mediaDevices.getUserMedia({audio:true});
+      throw e;
+    })
+    .then(function(stream){
+      micStream=stream;
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+      var src=audioCtx.createMediaStreamSource(stream);
+      analyser=audioCtx.createAnalyser();
+      analyser.fftSize=2048;
+      src.connect(analyser);
+      state="waiting";
+      rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,
+           seed:(Math.random()*1e9)|0};
+      beginLiveUI("voice");
+      $("liveStatus").textContent="低い声から「あー」";
+      $("waitMsg").textContent="低い声から「あー」";
+      $("waitMsg").style.display="block";
+      $("btnFinish").disabled=true;
+      voiceLoop();
+    })
+    .catch(function(e){
+      var msg="マイクが使えなかった。「指でなぞる」でどうぞ。";
+      if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))
+        msg="マイクが許可されなかった。設定で許可するか、「指でなぞる」でどうぞ。";
+      else if(e&&e.name==="NotFoundError")
+        msg="マイクが見つからない。「指でなぞる」でどうぞ。";
+      err.textContent=msg;err.style.display="block";
+    })
+    .then(function(){
+      $("btnMic").disabled=false;$("btnMic").textContent="マイクではじめる";
+    });
+}
+function voiceLoop(){
+  if(state!=="waiting"&&state!=="recording")return;
+  rafId=requestAnimationFrame(voiceLoop);
+  var buf=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  var res=detectPitch(buf,audioCtx.sampleRate);
+  $("levelBar").style.width=Math.round(clamp(res.rms/0.3,0,1)*100)+"%";
+  var now=performance.now();
+  var hasPitch=res.freq>0;
+  if(hasPitch){
+    var midi=69+12*Math.log2(res.freq/440);
+    /* median-of-5 rejects brief octave spikes; no octave shifting, which can
+       lock the whole take onto a wrong octave after a bad onset frame */
+    midi=clamp(midi,36,90);
+    rec.medianBuf.push(midi);
+    if(rec.medianBuf.length>5)rec.medianBuf.shift();
+    var sorted=rec.medianBuf.slice().sort(function(a,b){return a-b});
+    var med=sorted[Math.floor(sorted.length/2)];
+    if(rec.smoothed===null)rec.smoothed=med;
+    else rec.smoothed+=clamp(med-rec.smoothed,-2.4,2.4)*0.6;
+    $("noteName").textContent=noteName(rec.smoothed);
+    $("noteHz").textContent=Math.round(midiToHz(rec.smoothed))+" Hz";
+  }
+  if(state==="waiting"){
+    if(hasPitch)rec.onsetCount++;else rec.onsetCount=0;
+    if(rec.onsetCount>=3){
+      state="recording";
+      rec.startAt=now;rec.lastPitchAt=now;rec.lastRecordAt=0;
+      $("waitMsg").style.display="none";
+      $("liveStatus").textContent="そのまま高い声へ。止まると終わり。";
+      $("btnFinish").disabled=false;
+    }
+    paintLive([],0,rec.seed,rec.smoothed);
+    return;
+  }
+  var elapsed=(now-rec.startAt)/1000;
+  if(hasPitch){rec.lastPitchAt=now;rec.lastVoicedT=elapsed}
+  if(now-rec.lastRecordAt>=45&&rec.smoothed!==null){
+    rec.lastRecordAt=now;
+    rec.pts.push({t:elapsed,midi:rec.smoothed,
+      vol:hasPitch?clamp((res.rms-0.01)/0.26,0,1):0.02,
+      clarity:hasPitch?res.clarity:0.4});
+  }
+  $("timeBar").style.width=Math.round(clamp(elapsed/MAX_SEC,0,1)*100)+"%";
+  paintLive(rec.pts,elapsed,rec.seed,rec.smoothed);
+  var silence=(now-rec.lastPitchAt)/1000;
+  if(elapsed>=MAX_SEC){finishVoice();return}
+  if(silence>=SILENCE_SEC){
+    if(elapsed>=2.2&&rec.pts.length>=24)finishVoice();
+    else{
+      state="waiting";rec.pts=[];rec.onsetCount=0;rec.smoothed=null;rec.medianBuf=[];
+      $("liveStatus").textContent="短い。低い声からもう一度。";
+      $("waitMsg").textContent="低い声から「あー」";
+      $("waitMsg").style.display="block";
+      $("btnFinish").disabled=true;
+      $("timeBar").style.width="0";
+    }
+  }
+}
+function finishVoice(){
+  if(rec.pts.length<16)return;
+  var cut=(rec.lastVoicedT==null?1e9:rec.lastVoicedT+0.25);
+  var pts=rec.pts.filter(function(p){return p.t<=cut});
+  if(pts.length<16)pts=rec.pts.slice();
+  stopMic();endLiveUI();
+  showResult(analyze(pts,"voice"));
+}
+
+/* ---------- finger session ---------- */
+var finger={active:false,pts:[],startAt:0,lastRecordAt:0,lastY:null,lastMoveAt:0,seed:1,raf:null,speed:0};
+function fingerMidi(clientY){
+  var r=stage.getBoundingClientRect();
+  var u=clamp((clientY-r.top)/r.height,0,1);
+  var h=clamp(1-u*1.06,0.02,1);
+  var n=Math.pow(clamp((h-0.16)/0.84,0,1),1/0.9);
+  return MIDI_LO+n*(MIDI_HI-MIDI_LO);
+}
+function startFinger(){
+  state="finger";
+  finger={active:false,pts:[],startAt:0,lastRecordAt:0,lastY:null,lastMoveAt:0,
+          seed:(Math.random()*1e9)|0,raf:null,speed:0};
+  beginLiveUI("finger");
+  $("liveStatus").textContent="絵を押したまま上下になぞる。上が高い声。離すと終わり。";
+  $("waitMsg").textContent="押したまま上下になぞる";
+  $("waitMsg").style.display="block";
+  $("btnFinish").disabled=true;
+  paintLive([],0,finger.seed,null);
+}
+function fingerLoop(){
+  if(state!=="finger"||!finger.active)return;
+  finger.raf=requestAnimationFrame(fingerLoop);
+  var now=performance.now(),elapsed=(now-finger.startAt)/1000;
+  var curMidi=finger.lastY===null?null:fingerMidi(finger.lastY);
+  if(now-finger.lastRecordAt>=45&&curMidi!==null){
+    finger.lastRecordAt=now;
+    finger.pts.push({t:elapsed,midi:curMidi,
+      vol:clamp(0.34+(finger.speed||0)*0.9,0.2,0.85),clarity:1});
+  }
+  $("timeBar").style.width=Math.round(clamp(elapsed/MAX_SEC,0,1)*100)+"%";
+  paintLive(finger.pts,elapsed,finger.seed,curMidi);
+  if(elapsed>=MAX_SEC)finishFinger();
+}
+function finishFinger(){
+  if(finger.raf)cancelAnimationFrame(finger.raf);
+  finger.active=false;
+  if(finger.pts.length<10){
+    $("liveStatus").textContent="短い。押したままゆっくりなぞる。";
+    $("waitMsg").style.display="block";
+    finger.pts=[];$("timeBar").style.width="0";
+    paintLive([],0,finger.seed,null);
+    return;
+  }
+  endLiveUI();
+  showResult(analyze(finger.pts.slice(),"finger"));
+}
+stage.addEventListener("pointerdown",function(e){
+  if(state!=="finger")return;
+  e.preventDefault();
+  try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  finger.active=true;finger.pts=[];
+  finger.startAt=performance.now();finger.lastRecordAt=0;
+  finger.lastY=e.clientY;finger.lastMoveAt=performance.now();finger.speed=0;
+  $("waitMsg").style.display="none";
+  $("btnFinish").disabled=false;
+  fingerLoop();
+});
+stage.addEventListener("pointermove",function(e){
+  if(state!=="finger"||!finger.active)return;
+  e.preventDefault();
+  var now=performance.now(),dt=Math.max(1,now-finger.lastMoveAt);
+  finger.speed=clamp(Math.abs(e.clientY-finger.lastY)/dt,0,1.2);
+  finger.lastY=e.clientY;finger.lastMoveAt=now;
+});
+function fingerUp(e){
+  if(state!=="finger"||!finger.active)return;
+  e.preventDefault();
+  finishFinger();
+}
+stage.addEventListener("pointerup",fingerUp);
+stage.addEventListener("pointercancel",fingerUp);
+
+/* ---------- result ---------- */
+function showResult(r){
+  lastResult=r;state="result";
+  setBadge(r.mode==="finger"?"指モード":null);
+  showPanel("result");
+  $("toast").textContent="";
+  $("rType").textContent=r.type;
+  $("rAlt").textContent=fmt(r.altitude);
+  $("rDesc").textContent=TYPES[r.type];
+  $("rTop").innerHTML=noteName(r.maxMidi)+" <small>"+Math.round(midiToHz(r.maxMidi))+" Hz</small>";
+  $("rRange").innerHTML=r.range.toFixed(1)+" <small>半音</small>";
+  $("rStab").innerHTML=r.stability+"<small> %</small>";
+  $("rDur").innerHTML=r.dur.toFixed(1)+"<small> 秒</small>";
+  $("rBasis").textContent=(r.mode==="finger"
+    ?"指でなぞった形。標高は一番高い所から決まる。"
+    :"標高は最高音から決まる。山の模様は声の大きさ。");
+  sizeCanvas();redrawCurrent();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function shareCardCanvas(){
+  var r=lastResult,W=1200,H=630;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var c=cv.getContext("2d");
+  paintScene(c,W,H,r.pts,r.dur,r.seed,r.snow01,{mode:r.sky,type:r.type,detailed:true});
+  var g=c.createLinearGradient(0,H*0.52,0,H);
+  g.addColorStop(0,"rgba(8,13,20,0)");g.addColorStop(1,"rgba(8,13,20,0.72)");
+  c.fillStyle=g;c.fillRect(0,H*0.52,W,H*0.48);
+  var serif='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+  c.fillStyle="#f6ecd9";c.textBaseline="alphabetic";c.textAlign="left";
+  c.font="600 30px "+serif;
+  c.fillText("声 の 山 脈",48,H-168);
+  c.font="700 92px "+serif;
+  c.fillText(r.type,44,H-58);
+  c.textAlign="right";
+  c.font="600 30px "+serif;
+  c.fillText("標高",W-48,H-168);
+  c.font="700 84px "+serif;
+  c.fillText(fmt(r.altitude)+"m",W-44,H-58);
+  /* date + seal stamp */
+  var d=r.playedAt;
+  var dateStr=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+  c.font="600 27px "+serif;
+  c.fillStyle="rgba(246,236,217,0.92)";
+  c.shadowColor="rgba(0,0,0,0.45)";c.shadowBlur=8;
+  c.fillText(dateStr,W-44,58);
+  c.shadowBlur=0;
+  var seal=56,sx=W-44-seal,sy=76;
+  c.fillStyle="#b23a2a";
+  c.beginPath();
+  if(c.roundRect)c.roundRect(sx,sy,seal,seal,9);else c.rect(sx,sy,seal,seal);
+  c.fill();
+  c.fillStyle="#fdf6ea";c.textAlign="center";
+  c.font="700 23px "+serif;
+  c.fillText("声",sx+seal/2,sy+25);
+  c.fillText("山",sx+seal/2,sy+49);
+  c.textAlign="left";
+  if(r.mode==="finger"){
+    c.font="600 26px "+serif;
+    var label="指モード",tw=c.measureText(label).width;
+    c.fillStyle="rgba(10,16,24,0.55)";
+    c.beginPath();
+    if(c.roundRect)c.roundRect(40,36,tw+44,48,24);else c.rect(40,36,tw+44,48);
+    c.fill();
+    c.fillStyle="#f3ead9";c.fillText(label,62,70);
+  }
+  return cv;
+}
+function postText(){
+  var r=lastResult;
+  if(r.mode==="finger")
+    return "指で描いたら標高"+fmt(r.altitude)+"mの"+r.type+"だった #声の山脈";
+  return "声の山脈、標高"+fmt(r.altitude)+"mの"+r.type+"。最高音は"+noteName(r.maxMidi)+" #声の山脈";
+}
+
+/* ---------- buttons ---------- */
+$("btnMic").addEventListener("click",startVoice);
+$("btnFinger").addEventListener("click",startFinger);
+$("btnFinish").addEventListener("click",function(){
+  if(state==="recording"){
+    if(rec.pts.length>=16)finishVoice();
+    else $("liveStatus").textContent="もう少し長く。";
+  }else if(state==="finger"&&finger.active)finishFinger();
+});
+$("btnCancel").addEventListener("click",function(){
+  stopMic();
+  if(finger.raf)cancelAnimationFrame(finger.raf);
+  finger.active=false;
+  endLiveUI();setBadge(null);
+  state="start";showPanel("start");sizeCanvas();redrawCurrent();
+});
+$("btnRetry").addEventListener("click",function(){
+  setBadge(null);state="start";showPanel("start");sizeCanvas();redrawCurrent();
+});
+$("btnSave").addEventListener("click",function(){
+  if(!lastResult)return;
+  var cv=shareCardCanvas();
+  var done=function(){$("toast").textContent="保存した。"};
+  if(cv.toBlob){
+    cv.toBlob(function(blob){
+      if(!blob)return;
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url;a.download="koe-no-sanmyaku.png";
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},4000);
+      done();
+    },"image/png");
+  }else{
+    var a=document.createElement("a");
+    a.href=cv.toDataURL("image/png");a.download="koe-no-sanmyaku.png";
+    document.body.appendChild(a);a.click();a.remove();done();
+  }
+});
+$("btnCopy").addEventListener("click",function(){
+  if(!lastResult)return;
+  var text=postText();
+  var ok=function(){$("toast").textContent="コピーした。"};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(ok,function(){fallbackCopy(text,ok)});
+  }else fallbackCopy(text,ok);
+});
+function fallbackCopy(text,ok){
+  var ta=document.createElement("textarea");
+  ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");ok()}
+  catch(e){$("toast").textContent=text}
+  ta.remove();
+}
+
+/* ---------- init ---------- */
+syncSkyButtons();
+sizeCanvas();redrawCurrent();
+})();
+</script>
+</body>
+</html>
