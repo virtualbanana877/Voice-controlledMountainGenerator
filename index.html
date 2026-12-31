@@ -4,17 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta name="description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。波形データモードは、大きい音が峰、小さい音が谷になる。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://virtualbanana877.github.io/Voice-controlledMountainGenerator/" />
 <meta property="og:title" content="声の山脈" />
-<meta property="og:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta property="og:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。波形データモードは、大きい音が峰、小さい音が谷になる。" />
 <meta property="og:image" content="https://virtualbanana877.github.io/Voice-controlledMountainGenerator/ogp.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="声の山脈" />
-<meta name="twitter:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。" />
+<meta name="twitter:description" content="低い声から高い声まで「あー」と上げる。声の高低が山の形、声の大きさが山の模様になる。波形データモードは、大きい音が峰、小さい音が谷になる。" />
 <meta name="twitter:image" content="https://virtualbanana877.github.io/Voice-controlledMountainGenerator/ogp.jpg" />
 <link rel="icon" type="image/png" href="favicon.png" />
 <title>声の山脈</title>
@@ -72,7 +72,7 @@
   .skyrow .lab{font-size:14px;color:var(--sub);letter-spacing:.14em}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--btn2)}
   .seg button{
-    min-height:44px;padding:9px 22px;border:none;background:transparent;color:var(--sub);
+    min-height:44px;padding:9px 16px;border:none;background:transparent;color:var(--sub);
     font-size:15px;font-family:inherit;cursor:pointer;letter-spacing:.12em;border-radius:999px;
   }
   .seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
@@ -128,10 +128,17 @@
   <!-- start -->
   <section class="panel" id="panelStart">
     <ul class="how">
-      <li><b>1</b>低い声から高い声まで「あー」と上げる。</li>
-      <li><b>2</b>声の高低が山の形、声の大きさが山の模様になる。</li>
-      <li><b>3</b>止まると終わり。最高音で標高が決まる。</li>
+      <li><b>1</b><span id="how1">低い声から高い声まで「あー」と上げる。</span></li>
+      <li><b>2</b><span id="how2">声の高低が山の形、声の大きさが山の模様になる。</span></li>
+      <li><b>3</b><span id="how3">止まると終わり。最高音で標高が決まる。</span></li>
     </ul>
+    <div class="skyrow">
+      <span class="lab">作り方</span>
+      <div class="seg" role="group" aria-label="音程モードと波形データモード">
+        <button id="modePitch" type="button">音程モード</button>
+        <button id="modeWave" type="button">波形データモード</button>
+      </div>
+    </div>
     <div class="skyrow">
       <span class="lab">空</span>
       <div class="seg" role="group" aria-label="日の出と日の入り">
@@ -165,15 +172,14 @@
     </div>
     <p class="rdesc" id="rDesc"></p>
     <div class="stats">
-      <div class="stat"><div class="k">最高音</div><div class="v" id="rTop">–</div></div>
-      <div class="stat"><div class="k">音域</div><div class="v" id="rRange">–</div></div>
-      <div class="stat"><div class="k">安定度</div><div class="v" id="rStab">–</div></div>
-      <div class="stat"><div class="k">声の長さ</div><div class="v" id="rDur">–</div></div>
+      <div class="stat"><div class="k" id="rK1">最高音</div><div class="v" id="rTop">–</div></div>
+      <div class="stat"><div class="k" id="rK2">音域</div><div class="v" id="rRange">–</div></div>
+      <div class="stat"><div class="k" id="rK3">安定度</div><div class="v" id="rStab">–</div></div>
+      <div class="stat"><div class="k" id="rK4">声の長さ</div><div class="v" id="rDur">–</div></div>
     </div>
     <p class="basis" id="rBasis"></p>
     <div class="btnrow">
       <button class="primary" id="btnSave">画像を保存</button>
-      <button class="ghost" id="btnPost">Xに投稿</button>
       <button class="ghost" id="btnCopy">投稿文をコピー</button>
       <button class="ghost" id="btnRetry">もう一度</button>
     </div>
@@ -196,6 +202,8 @@ function fmt(n){return n.toLocaleString("ja-JP")}
 
 /* sky mode: default by local time (morning = sunrise, evening = sunset) */
 var skyMode=(function(){var h=new Date().getHours();return (h>=4&&h<15)?"dawn":"dusk"})();
+/* playMode: "pitch" = 音程モード, "wave" = 波形データモード */
+var playMode="pitch";
 
 /* ---------- seeded rng ---------- */
 function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -251,7 +259,8 @@ function ridgePoints(pts,W,H,dur){
     out.push({
       x:lerp(-W*0.03,W*1.03,clamp(pts[i].t/dur,0,1)),
       y:baseY-heightFrac(pts[i].midi)*span,
-      midi:pts[i].midi,vol:pts[i].vol,clarity:pts[i].clarity==null?1:pts[i].clarity
+      midi:pts[i].midi,vol:pts[i].vol,clarity:pts[i].clarity==null?1:pts[i].clarity,
+      pat:pts[i].pat==null?null:pts[i].pat
     });
   }
   return out;
@@ -282,8 +291,10 @@ function mistBand(c,W,H,yFrac,hFrac,alpha){
 
 /* ---------- woodblock painting ----------
    Sky = bokashi bands. Mountain = flat mineral-pigment strata areas with
-   carved-line texture from the voice envelope: loud = dense dark lines,
-   quiet = sparse, unstable = broken. Snow = reserved white paper with
+   carved-line texture from the pattern source: in pitch mode loud =
+   dense dark lines, quiet = sparse; in wave mode high pitch = fine dense
+   pale lines, low pitch = coarse sparse dark lines. Unstable = broken.
+   Snow = reserved white paper with
    carved shading. Echo ridges = paler print plates of the same ridge. */
 function hexRgb(h){
   return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
@@ -446,7 +457,7 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
 
   /* sample the ridge into columns carrying volume / roughness */
   var cols=clamp(Math.round(W/13),70,115);
-  var colX=[],colY=[],colVol=[],colRough=[],ci;
+  var colX=[],colY=[],colVol=[],colRough=[],colPat=[],colPatRough=[],ci;
   var x0=rp[0].x,x1=rp[rp.length-1].x;
   for(ci=0;ci<cols;ci++){
     var u=ci/(cols-1),fi=u*(rp.length-1);
@@ -454,13 +465,27 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
     colX.push(lerp(x0,x1,u));
     colY.push(lerp(rp[i0].y,rp[i1].y,fr));
     colVol.push(clamp(lerp(rp[i0].vol,rp[i1].vol,fr),0,1));
+    colPat.push(rp[i0].pat==null?rp[i1].pat:rp[i1].pat==null?rp[i0].pat
+      :lerp(rp[i0].pat,rp[i1].pat,fr));
     var ia=Math.max(0,i0-1),ib=Math.min(rp.length-1,i0+1);
     colRough.push(clamp(Math.abs(rp[ia].midi-2*rp[i0].midi+rp[ib].midi)*2.2,0,1));
   }
-  function spread(vol){return 1.18-0.38*vol} /* loud voice compresses strata */
+  /* pattern source: pitch height in wave mode (pat present), volume in
+     pitch / finger mode. High voice compresses strata fine, low voice
+     spreads them coarse; loud voice compresses, quiet spreads. */
+  var patMode=false;
+  for(ci=0;ci<cols;ci++)if(colPat[ci]!=null)patMode=true;
+  for(ci=0;ci<cols;ci++){
+    if(colPat[ci]==null)colPat[ci]=0.5;
+    var pa=colPat[Math.max(0,ci-1)],pb=colPat[Math.min(cols-1,ci+1)];
+    colPatRough.push(clamp(Math.abs(pb-pa)*2.4,0,1));
+  }
+  function spreadAt(ci2){
+    return patMode?1.28-0.58*colPat[ci2]:1.18-0.38*colVol[ci2];
+  }
   function bandY(k,ci2){
     var depth=BAND_DEPTHS[k];
-    return colY[ci2]+depth*H*spread(colVol[ci2])
+    return colY[ci2]+depth*H*spreadAt(ci2)
       +Math.sin(ci2*0.55+k*1.7+(seed%5))*H*0.004
       +(hashRand(ci2,k*3,seed)-0.5)*H*0.007*(0.5+colRough[ci2]);
   }
@@ -525,25 +550,37 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
     c.fill();
   }
 
-  /* carved lines flowing along the ridge: the voice waveform as hori-ato.
-     Loud = dense, dark, thick. Quiet = sparse. Unstable = broken. */
-  var rows=40;
+  /* carved lines flowing along the ridge as hori-ato.
+     Pitch mode: loud = dense, dark, thick; quiet = sparse.
+     Wave mode: high pitch = fine, dense, pale; low pitch = coarse
+     (whole rows drop out), sparse, dark and thick. Wobble breaks lines. */
+  var rows=patMode?58:40;
   var darkBuckets=[[],[],[],[]],lightSegs=[];
   for(var r=1;r<=rows;r++){
-    var rowDepth=r*H*0.0165;
+    var rowDepth=r*H*(patMode?0.0115:0.0165);
     for(ci=0;ci<cols-1;ci++){
       var vol=(colVol[ci]+colVol[ci+1])/2;
-      var rough=(colRough[ci]+colRough[ci+1])/2;
+      var pat=(colPat[ci]+colPat[ci+1])/2;
+      var rough=patMode?(colPatRough[ci]+colPatRough[ci+1])/2
+                       :(colRough[ci]+colRough[ci+1])/2;
       var gate=hashRand(ci*3+1,r*7,seed);
-      if(gate>0.22+0.78*vol)continue;
+      if(patMode){
+        /* each row has a priority; low pitch keeps few rows (coarse
+           spacing), high pitch keeps nearly all (fine spacing) */
+        if(hashRand(r,555,seed)>0.18+0.82*pat)continue;
+        if(gate>0.30+0.70*pat)continue;
+      }else if(gate>0.22+0.78*vol)continue;
       if(hashRand(ci,r*11,seed)<rough*0.45)continue;
       var jy1=(hashRand(ci,r,seed)-0.5)*H*(0.004+0.011*rough);
       var jy2=(hashRand(ci+1,r,seed)-0.5)*H*(0.004+0.011*rough);
-      var y1=colY[ci]+rowDepth*spread(colVol[ci])+jy1;
-      var y2=colY[ci+1]+rowDepth*spread(colVol[ci+1])+jy2;
+      var y1=colY[ci]+rowDepth*spreadAt(ci)+jy1;
+      var y2=colY[ci+1]+rowDepth*spreadAt(ci+1)+jy2;
       if(y1>H*0.985&&y2>H*0.985)continue;
       var seg=[colX[ci],y1,colX[ci+1],y2];
-      if(r%5===0&&vol>0.3)lightSegs.push(seg);
+      if(patMode){
+        if(pat>0.60&&r%2===0)lightSegs.push(seg);
+        else darkBuckets[clamp(Math.floor((1-pat)*4),0,3)].push(seg);
+      }else if(r%5===0&&vol>0.3)lightSegs.push(seg);
       else darkBuckets[vol<0.25?0:vol<0.45?1:vol<0.65?2:3].push(seg);
     }
   }
@@ -613,8 +650,14 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
   var snowLine=lerp(0.94,0.56,snow01);
   var span=H*0.94-H*0.07;
   var runs=[],cur=null,j;
+  function snowLineAt(p){
+    /* wave mode: high pitch lowers the snow line, low pitch raises it */
+    return p.pat==null?snowLine:snowLine-(p.pat-0.5)*0.38;
+  }
   for(j=0;j<rp.length;j++){
-    var snowy=heightFrac(rp[j].midi)>snowLine&&rp[j].vol>0.22;
+    var snowy=rp[j].pat==null
+      ?heightFrac(rp[j].midi)>snowLine&&rp[j].vol>0.22
+      :heightFrac(rp[j].midi)>snowLineAt(rp[j])&&rp[j].pat>0.32;
     if(snowy){if(!cur)cur=[];cur.push(j)}
     else if(cur){runs.push(cur);cur=null}
   }
@@ -623,7 +666,8 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
     if(run.length<2)return;
     var depths=run.map(function(idx,ri){
       var p=rp[idx];
-      var base=(heightFrac(p.midi)-snowLine)*span*(0.7+p.vol*0.6);
+      var base=(heightFrac(p.midi)-snowLineAt(p))*span
+        *(p.pat==null?0.7+p.vol*0.6:0.55+p.pat*0.85);
       var tongue=0.55+0.95*hashRand(idx,31,seed);
       return clamp(base*tongue,H*0.010,H*0.115);
     });
@@ -674,7 +718,10 @@ function paintMountain(c,W,H,rp,seed,pal,snow01,detailed,partial){
     var p2=rp[j];
     var quiet=clamp((0.16-p2.vol)/0.16,0,1);
     var breathy=clamp((0.92-p2.clarity)/0.25,0,1);
-    var amt=Math.max(quiet,breathy*0.8);
+    /* wave mode: mist is breathy / unvoiced sound, not quiet
+       (quiet is already the valley shape) */
+    var amt=p2.pat!=null?clamp((0.78-p2.clarity)/0.3,0,1)*0.85
+                         :Math.max(quiet,breathy*0.8);
     if(amt<0.35||j%3!==0)continue;
     mistBand(c,W,H,(p2.y+H*0.10)/H,0.022,0.30*amt,pal,seed+j);
   }
@@ -806,17 +853,22 @@ function paintScene(c,W,H,pts,dur,seed,snow01,opts){
 /* ---------- trajectory processing & stats ---------- */
 function smoothPts(pts){
   if(pts.length<5)return pts.slice();
+  var hasPat=false;
+  pts.forEach(function(p){if(p.pat!=null)hasPat=true});
   var kernel=[1,2,3,2,1],cur=pts;
   for(var pass=0;pass<2;pass++){
     var out=[];
     for(var i=0;i<cur.length;i++){
-      var sum=0,wsum=0,vol=0,clar=0;
+      var sum=0,wsum=0,vol=0,clar=0,patSum=0;
       for(var k=-2;k<=2;k++){
         var j=clamp(i+k,0,cur.length-1),w=kernel[k+2];
         sum+=cur[j].midi*w;vol+=cur[j].vol*w;
-        clar+=(cur[j].clarity==null?1:cur[j].clarity)*w;wsum+=w;
+        clar+=(cur[j].clarity==null?1:cur[j].clarity)*w;
+        patSum+=(cur[j].pat==null?0.5:cur[j].pat)*w;wsum+=w;
       }
-      out.push({t:cur[i].t,midi:sum/wsum,vol:vol/wsum,clarity:clar/wsum});
+      var op={t:cur[i].t,midi:sum/wsum,vol:vol/wsum,clarity:clar/wsum};
+      if(hasPat)op.pat=patSum/wsum;
+      out.push(op);
     }
     cur=out;
   }
@@ -876,6 +928,189 @@ function analyze(rawPts,mode){
     seed:hashTraj(pts),mode:mode,sky:skyMode,playedAt:new Date()};
 }
 
+/* ---------- 波形データモード: amplitude envelope -> mountain ----------
+   The envelope (loudness over time) is the shape itself: loud = peak,
+   quiet = valley, a pause = low foothills. It is converted onto the same
+   point shape the painter already uses, so the woodblock landscape
+   and share flow stay shared. The pattern (pat) comes from voice pitch
+   instead: high voice = fine pale lines and snow, low voice = coarse
+   dark lines; breathy / unvoiced stretches (clarity) become mist. */
+var TYPES_WAVE={
+  "嵐型":"大きい音と小さい音の差が大きい。",
+  "深海型":"静かな所が多い。",
+  "断崖型":"一気に大きい音が来た。",
+  "連峰型":"大きい音が何度も来た。",
+  "霊峰型":"一番大きい音が際立っている。",
+  "霧型":"声が小さい。",
+  "丘陵型":"音の大きさがあまり変わらない。",
+  "高嶺型":"大きい音が出た。",
+  "尾根型":"大きい音が長く続いた。"
+};
+/* absolute pitch -> pattern value, so live preview and result agree:
+   midi 42 (low voice) = 0 coarse/dark, midi 68 (high voice) = 1 fine/pale */
+function pitchNorm(midi){return clamp((midi-42)/26,0,1)}
+function snowFromPat(avgPat){return clamp(0.15+avgPat*0.75,0.12,1)}
+/* pitch gaps (unvoiced / noise / silence) interpolate between voiced
+   stretches; no pitch anywhere = neutral middle pattern */
+function fillPat(raw){
+  var pat=new Array(raw.length),known=[],i,q;
+  for(i=0;i<raw.length;i++)
+    if(raw[i].pitch!=null&&isFinite(raw[i].pitch))known.push(i);
+  if(!known.length){
+    for(i=0;i<raw.length;i++)pat[i]=0.5;
+    return pat;
+  }
+  for(i=0;i<raw.length;i++){
+    if(raw[i].pitch!=null&&isFinite(raw[i].pitch)){
+      pat[i]=pitchNorm(raw[i].pitch);continue;
+    }
+    var prev=-1,next=-1;
+    for(q=0;q<known.length;q++){
+      if(known[q]<i)prev=known[q];
+      if(known[q]>i){next=known[q];break}
+    }
+    if(prev<0)pat[i]=pitchNorm(raw[next].pitch);
+    else if(next<0)pat[i]=pitchNorm(raw[prev].pitch);
+    else{
+      var t0=raw[prev].t,t1=raw[next].t;
+      var f=t1>t0?(raw[i].t-t0)/(t1-t0):0;
+      pat[i]=lerp(pitchNorm(raw[prev].pitch),
+                  pitchNorm(raw[next].pitch),clamp(f,0,1));
+    }
+  }
+  var kernel=[1,2,3,2,1],sm=[];
+  for(i=0;i<pat.length;i++){
+    var sum=0,wsum=0;
+    for(var k=-2;k<=2;k++){
+      var j=clamp(i+k,0,pat.length-1),w=kernel[k+2];
+      sum+=pat[j]*w;wsum+=w;
+    }
+    sm.push(sum/wsum);
+  }
+  return sm;
+}
+function waveAmpLive(rms){
+  return Math.pow(clamp((rms-0.005)/0.26,0,1),0.55);
+}
+function waveDrawPts(raw){
+  var pat=fillPat(raw);
+  var stride=Math.max(1,Math.ceil(raw.length/220)),out=[];
+  for(var i=0;i<raw.length;i+=stride){
+    var amp=waveAmpLive(raw[i].rms);
+    out.push({t:raw[i].t,midi:38+46*amp,vol:amp,
+      clarity:raw[i].clarity==null?1:raw[i].clarity,pat:pat[i]});
+  }
+  return out;
+}
+function analyzeWave(rawPts){
+  /* smooth the envelope: needle spikes go, the undulation stays */
+  var kernel=[1,2,3,2,1],cur=rawPts.map(function(p){
+    return{t:p.t,rms:p.rms,pitch:p.pitch==null?null:p.pitch,
+           clarity:p.clarity==null?1:p.clarity}});
+  for(var pass=0;pass<2;pass++){
+    var sm=[];
+    for(var i=0;i<cur.length;i++){
+      var sum=0,wsum=0;
+      for(var k=-2;k<=2;k++){
+        var j=clamp(i+k,0,cur.length-1),w=kernel[k+2];
+        sum+=cur[j].rms*w;wsum+=w;
+      }
+      sm.push({t:cur[i].t,rms:sum/wsum,pitch:cur[i].pitch,clarity:cur[i].clarity});
+    }
+    cur=sm;
+  }
+  var sortedAll=cur.map(function(p){return p.rms}).sort(function(a,b){return a-b});
+  var peak98All=percentile(sortedAll,0.98);
+  /* trim leading / trailing silence; pauses inside stay as valleys */
+  var thresh=Math.max(0.010,peak98All*0.07);
+  var first=-1,last=-1;
+  for(i=0;i<cur.length;i++)if(cur[i].rms>thresh){if(first<0)first=i;last=i}
+  var trimmed=cur;
+  if(first>=0&&last>first){
+    trimmed=cur.slice(Math.max(0,first-3),Math.min(cur.length,last+4));
+  }
+  var t0=trimmed[0].t;
+  trimmed=trimmed.map(function(p){
+    return{t:p.t-t0,rms:p.rms,pitch:p.pitch,clarity:p.clarity}});
+  var dur=Math.max(0.1,trimmed[trimmed.length-1].t);
+  var sorted=trimmed.map(function(p){return p.rms}).sort(function(a,b){return a-b});
+  var peak98=percentile(sorted,0.98);
+  var effPeak=Math.max(0.004,peak98-0.005);
+  var norms=trimmed.map(function(p){
+    return Math.pow(clamp((p.rms-0.005)/effPeak,0,1),0.55);
+  });
+  var mean=0,quiet=0,loud=0,peakIdx=0;
+  norms.forEach(function(n,idx){
+    mean+=n;if(n<0.2)quiet++;if(n>0.65)loud++;
+    if(trimmed[idx].rms>trimmed[peakIdx].rms)peakIdx=idx;
+  });
+  mean/=norms.length;
+  var pat=fillPat(trimmed);
+  var avgPat=0,patWeight=0,knownPitches=[];
+  trimmed.forEach(function(p,idx){
+    var w=0.25+norms[idx];
+    avgPat+=pat[idx]*w;patWeight+=w;
+    if(p.pitch!=null)knownPitches.push(p.pitch);
+  });
+  avgPat=patWeight?avgPat/patWeight:0.5;
+  knownPitches.sort(function(a,b){return a-b});
+  var maxPitch=knownPitches.length?percentile(knownPitches,0.98):null;
+  var sd=0;
+  norms.forEach(function(n){sd+=(n-mean)*(n-mean)});
+  sd=Math.sqrt(sd/norms.length);
+  var quietRatio=quiet/norms.length,loudRatio=loud/norms.length;
+  /* peaks: a high point with a real drop beside it, spaced apart */
+  var peaks=0,lastPeak=-99;
+  for(i=2;i<norms.length-2;i++){
+    if(norms[i]<0.45||i-lastPeak<10)continue;
+    var isMax=true;
+    for(k=-6;k<=6;k++){
+      var jj=clamp(i+k,0,norms.length-1);
+      if(norms[jj]>norms[i]+0.001){isMax=false;break}
+    }
+    if(!isMax)continue;
+    var dropL=norms[i]-Math.min.apply(null,norms.slice(Math.max(0,i-12),i+1));
+    var dropR=norms[i]-Math.min.apply(null,norms.slice(i,Math.min(norms.length,i+13)));
+    if(Math.max(dropL,dropR)>0.16){peaks++;lastPeak=i}
+  }
+  if(peaks===0)peaks=1;
+  var steep=0;
+  for(var a=0;a<trimmed.length;a++)
+    for(var b=a+1;b<trimmed.length&&trimmed[b].t-trimmed[a].t<=0.45;b++)
+      steep=Math.max(steep,norms[b]-norms[a]);
+  var type;
+  if(peak98<0.035)type="霧型";
+  else if(sd>=0.31&&peaks>=4)type="嵐型";
+  else if(steep>=0.58)type="断崖型";
+  else if(peaks>=4)type="連峰型";
+  else if(quietRatio>=0.55)type="深海型";
+  else if(loudRatio>=0.55)type="尾根型";
+  else if(sd<=0.14)type="丘陵型";
+  else if(peak98>=0.14&&peaks<=2&&quietRatio>=0.15&&sd>=0.22)type="霊峰型";
+  else if(peak98>=0.16)type="高嶺型";
+  else if(mean>=0.45)type="尾根型";
+  else type="丘陵型";
+  var altitude=Math.max(120,Math.round(3800*Math.pow(clamp(peak98/0.32,0,1),0.6)));
+  var stride=Math.max(1,Math.ceil(trimmed.length/280)),pts=[];
+  for(i=0;i<trimmed.length;i+=stride){
+    pts.push({t:trimmed[i].t,midi:38+46*norms[i],vol:norms[i],
+      clarity:trimmed[i].clarity,pat:pat[i]});
+  }
+  if(pts[pts.length-1].t<dur){
+    var li=trimmed.length-1;
+    pts.push({t:dur,midi:38+46*norms[li],vol:norms[li],
+      clarity:trimmed[li].clarity,pat:pat[li]});
+  }
+  return{pts:pts,dur:dur,type:type,altitude:altitude,mode:"wave",
+    peakTime:trimmed[peakIdx].t,quietRatio:quietRatio,peakCount:peaks,
+    maxLevel:peak98,meanNorm:mean,
+    maxMidi:38+46*Math.max.apply(null,norms),minMidi:38,range:46,
+    stability:Math.round(clamp(90-sd*160,4,99)),avgVol:mean,
+    avgPat:avgPat,maxPitch:maxPitch,
+    snow01:snowFromPat(avgPat),
+    seed:hashTraj(pts),sky:skyMode,playedAt:new Date()};
+}
+
 /* ---------- canvas sizing / state ---------- */
 var CW=0,CH=0;
 function sizeCanvas(){
@@ -899,6 +1134,22 @@ var samplePts=(function(){
   }
   return pts;
 })();
+var sampleWavePts=(function(){
+  var pts=[],rng=mulberry32(31337);
+  function g(u,mu,sig){var d=(u-mu)/sig;return Math.exp(-d*d)}
+  for(var i=0;i<=130;i++){
+    var u=i/130;
+    var amp=clamp(0.05+0.42*g(u,0.16,0.07)+0.24*g(u,0.36,0.05)
+      +0.86*g(u,0.60,0.09)+0.5*g(u,0.84,0.06)
+      +Math.sin(u*31)*0.03+(rng()-0.5)*0.025,0.02,0.97);
+    if(u>0.44&&u<0.50)amp*=0.25; /* a pause, as a valley */
+    var pat=clamp(0.28+0.5*g(u,0.60,0.20)+0.18*g(u,0.16,0.10)
+      -0.12*g(u,0.84,0.08),0.05,0.95);
+    var clar=(u>0.44&&u<0.50)?0.55:0.96;
+    pts.push({t:u*10,midi:38+46*amp,vol:amp,clarity:clar,pat:pat});
+  }
+  return pts;
+})();
 var lastResult=null;
 function redrawCurrent(){
   if(!CW)return;
@@ -906,8 +1157,13 @@ function redrawCurrent(){
     paintScene(ctx,CW,CH,lastResult.pts,lastResult.dur,lastResult.seed,lastResult.snow01,
       {mode:lastResult.sky,type:lastResult.type,detailed:true});
   }else if(state==="start"){
-    paintScene(ctx,CW,CH,smoothPts(samplePts),8,424242,0.62,
-      {mode:skyMode,type:null,detailed:true});
+    if(playMode==="wave"){
+      paintScene(ctx,CW,CH,smoothPts(sampleWavePts),10,515151,0.55,
+        {mode:skyMode,type:null,detailed:true});
+    }else{
+      paintScene(ctx,CW,CH,smoothPts(samplePts),8,424242,0.62,
+        {mode:skyMode,type:null,detailed:true});
+    }
   }
 }
 function showPanel(name){
@@ -925,9 +1181,24 @@ function syncSkyButtons(){
 }
 $("skyDawn").addEventListener("click",function(){skyMode="dawn";syncSkyButtons();redrawCurrent()});
 $("skyDusk").addEventListener("click",function(){skyMode="dusk";syncSkyButtons();redrawCurrent()});
+function syncModeButtons(){
+  $("modePitch").classList.toggle("on",playMode==="pitch");
+  $("modeWave").classList.toggle("on",playMode==="wave");
+  if(playMode==="wave"){
+    $("how1").textContent="好きに声を出す。";
+    $("how2").textContent="大きい音が峰、小さい音が谷。柄は声の高さで変わる。";
+    $("how3").textContent="静かになると終わり。一番大きい音で標高が決まる。";
+  }else{
+    $("how1").textContent="低い声から高い声まで「あー」と上げる。";
+    $("how2").textContent="声の高低が山の形、声の大きさが山の模様になる。";
+    $("how3").textContent="止まると終わり。最高音で標高が決まる。";
+  }
+}
+$("modePitch").addEventListener("click",function(){playMode="pitch";syncModeButtons();redrawCurrent()});
+$("modeWave").addEventListener("click",function(){playMode="wave";syncModeButtons();redrawCurrent()});
 
 /* ---------- pitch detection (autocorrelation) ---------- */
-function detectPitch(buf,sampleRate){
+function detectPitch(buf,sampleRate,minClarity){
   var SIZE=buf.length,rms=0,i;
   for(i=0;i<SIZE;i++)rms+=buf[i]*buf[i];
   rms=Math.sqrt(rms/SIZE);
@@ -955,7 +1226,7 @@ function detectPitch(buf,sampleRate){
   for(i=minLag+1;i<maxPos;i++){
     if(corr[i]>=corr[i-1]&&corr[i]>=corr[i+1]&&corr[i]>=0.92*maxVal){maxPos=i;break}
   }
-  if(clarity<0.82)return{freq:-1,rms:rms,clarity:clarity};
+  if(clarity<(minClarity==null?0.82:minClarity))return{freq:-1,rms:rms,clarity:clarity};
   var x1=corr[maxPos-1]||0,x2=corr[maxPos],x3=corr[maxPos+1]||0;
   var a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;
   var shift=a? -bb/(2*a):0;
@@ -980,8 +1251,11 @@ function paintLive(pts,elapsed,seed,currentMidi){
   if(!CW)return;
   var dur=Math.max(elapsed,4);
   var drawPts=pts.length>=2?smoothPts(pts):pts;
+  var snow01=0.5,patSum=0,patCnt=0;
+  drawPts.forEach(function(p){if(p.pat!=null){patSum+=p.pat;patCnt++}});
+  if(patCnt)snow01=snowFromPat(patSum/patCnt);
   if(drawPts.length>=2){
-    var rp=paintScene(ctx,CW,CH,drawPts,dur,seed,0.5,
+    var rp=paintScene(ctx,CW,CH,drawPts,dur,seed,snow01,
       {mode:skyMode,type:null,detailed:true,partial:true,sun:liveSun(elapsed,currentMidi)});
     var last=rp[rp.length-1];
     var gg=ctx.createRadialGradient(last.x,last.y,0,last.x,last.y,CH*0.07);
@@ -997,8 +1271,10 @@ function paintLive(pts,elapsed,seed,currentMidi){
 
 /* ---------- voice session ---------- */
 var audioCtx=null,analyser=null,micStream=null,rafId=null;
-var rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,seed:1};
+var rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,seed:1,
+         kind:"pitch",wavePts:[],lastSoundAt:0,peakRms:0,smoothRms:null};
 var MAX_SEC=12,SILENCE_SEC=1.5;
+var WAVE_MAX_SEC=30,WAVE_SILENCE_SEC=2;
 function stopMic(){
   if(rafId)cancelAnimationFrame(rafId);rafId=null;
   if(micStream){micStream.getTracks().forEach(function(t){t.stop()});micStream=null}
@@ -1007,10 +1283,10 @@ function stopMic(){
 }
 function beginLiveUI(mode){
   showPanel("live");
-  $("noteBox").style.display=mode==="voice"?"block":"none";
+  $("noteBox").style.display=(mode==="voice"||mode==="wave")?"block":"none";
   $("timeBar").style.display="block";$("timeBar").style.width="0";
-  $("levelWrap").style.display=mode==="voice"?"block":"none";
-  setBadge(mode==="finger"?"指モード":null);
+  $("levelWrap").style.display=(mode==="voice"||mode==="wave")?"block":"none";
+  setBadge(mode==="finger"?"指モード":mode==="wave"?"波形データモード":null);
 }
 function endLiveUI(){
   $("noteBox").style.display="none";
@@ -1023,7 +1299,7 @@ function startVoice(){
     err.textContent="マイクが使えない。「指でなぞる」でどうぞ。";
     err.style.display="block";return;
   }
-  $("btnFinger").disabled=true;$("btnMic").disabled=true;$("btnMic").textContent="準備中…";
+  $("btnMic").disabled=true;$("btnMic").textContent="準備中…";
   var constraints={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}};
   navigator.mediaDevices.getUserMedia(constraints)
     .catch(function(e){
@@ -1041,10 +1317,17 @@ function startVoice(){
       src.connect(analyser);
       state="waiting";
       rec={pts:[],startAt:0,lastPitchAt:0,lastRecordAt:0,smoothed:null,medianBuf:[],onsetCount:0,
-           seed:(Math.random()*1e9)|0,waitStart:performance.now(),hinted:false};
-      beginLiveUI("voice");
-      $("liveStatus").textContent="低い声から「あー」";
-      $("waitMsg").textContent="低い声から「あー」";
+           seed:(Math.random()*1e9)|0,kind:playMode,wavePts:[],lastSoundAt:0,peakRms:0,smoothRms:null};
+      beginLiveUI(playMode==="wave"?"wave":"voice");
+      if(playMode==="wave"){
+        $("liveStatus").textContent="好きに声を出す。";
+        $("waitMsg").textContent="好きに声を出す";
+        $("noteName").textContent="0.0秒";
+        $("noteHz").textContent="経過";
+      }else{
+        $("liveStatus").textContent="低い声から「あー」";
+        $("waitMsg").textContent="低い声から「あー」";
+      }
       $("waitMsg").style.display="block";
       $("btnFinish").disabled=true;
       voiceLoop();
@@ -1058,14 +1341,83 @@ function startVoice(){
       err.textContent=msg;err.style.display="block";
     })
     .then(function(){
-      $("btnFinger").disabled=false;$("btnMic").disabled=false;$("btnMic").textContent="マイクではじめる";
+      $("btnMic").disabled=false;$("btnMic").textContent="マイクではじめる";
     });
+}
+function waveStep(res,now){
+  var rms=res.rms;
+  var hasPitch=res.freq>0;
+  if(hasPitch){
+    var pmidi=clamp(69+12*Math.log2(res.freq/440),36,90);
+    rec.medianBuf.push(pmidi);
+    if(rec.medianBuf.length>5)rec.medianBuf.shift();
+    var psorted=rec.medianBuf.slice().sort(function(a,b){return a-b});
+    var pmed=psorted[Math.floor(psorted.length/2)];
+    if(rec.smoothed===null)rec.smoothed=pmed;
+    else rec.smoothed+=clamp(pmed-rec.smoothed,-2.4,2.4)*0.6;
+    rec.lastPitchAt=now;
+  }
+  $("levelBar").style.width=Math.round(clamp(rms/0.3,0,1)*100)+"%";
+  rec.smoothRms=rec.smoothRms===null?rms:rec.smoothRms+(rms-rec.smoothRms)*0.45;
+  if(state==="waiting"){
+    if(rms>0.014)rec.onsetCount++;else rec.onsetCount=0;
+    if(rec.onsetCount>=3){
+      state="recording";
+      rec.startAt=now;rec.lastSoundAt=now;rec.lastRecordAt=0;rec.peakRms=rms;
+      $("waitMsg").style.display="none";
+      $("liveStatus").textContent="大きい音が峰、小さい音が谷。柄は声の高さで変わる。静かになると終わり。";
+      $("btnFinish").disabled=false;
+    }
+    paintLive([],0,rec.seed,null);
+    return;
+  }
+  var elapsed=(now-rec.startAt)/1000;
+  rec.peakRms=Math.max(rec.peakRms,rms);
+  if(rms>Math.max(0.009,rec.peakRms*0.06))rec.lastSoundAt=now;
+  if(now-rec.lastRecordAt>=60){
+    rec.lastRecordAt=now;
+    var pitchRecent=rec.smoothed!==null&&(now-rec.lastPitchAt)<=350;
+    rec.wavePts.push({t:elapsed,rms:rec.smoothRms,
+      pitch:pitchRecent?rec.smoothed:null,
+      clarity:hasPitch?res.clarity:(rms<0.011?0.8:Math.min(res.clarity,0.75))});
+  }
+  $("noteName").textContent=elapsed.toFixed(1)+"秒";
+  $("noteHz").textContent=(rec.smoothed!==null&&(now-rec.lastPitchAt)<=350)
+    ?noteName(rec.smoothed):"経過";
+  $("timeBar").style.width=Math.round(clamp(elapsed/WAVE_MAX_SEC,0,1)*100)+"%";
+  paintLive(waveDrawPts(rec.wavePts),elapsed,rec.seed,38+46*waveAmpLive(rec.smoothRms));
+  if(elapsed>=WAVE_MAX_SEC){finishWave();return}
+  if((now-rec.lastSoundAt)/1000>=WAVE_SILENCE_SEC){
+    if((rec.lastSoundAt-rec.startAt)/1000>=1.2&&rec.wavePts.length>=20)finishWave();
+    else{
+      state="waiting";rec.wavePts=[];rec.onsetCount=0;rec.peakRms=0;rec.smoothRms=null;
+      rec.smoothed=null;rec.medianBuf=[];
+      $("liveStatus").textContent="短い。もう一度声を出す。";
+      $("waitMsg").textContent="好きに声を出す";
+      $("waitMsg").style.display="block";
+      $("btnFinish").disabled=true;
+      $("timeBar").style.width="0";
+      $("noteName").textContent="0.0秒";
+    }
+  }
+}
+function finishWave(){
+  if(rec.wavePts.length<16)return;
+  stopMic();endLiveUI();
+  showResult(analyzeWave(rec.wavePts));
 }
 function voiceLoop(){
   if(state!=="waiting"&&state!=="recording")return;
   rafId=requestAnimationFrame(voiceLoop);
   var buf=new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(buf);
+  if(rec.kind==="wave"){
+    /* pitch detection runs alongside the envelope, sample-aligned:
+       shape from loudness, pattern from pitch height. The pattern
+       tolerates a rougher voice than pitch mode does. */
+    waveStep(detectPitch(buf,audioCtx.sampleRate,0.6),performance.now());
+    return;
+  }
   var res=detectPitch(buf,audioCtx.sampleRate);
   $("levelBar").style.width=Math.round(clamp(res.rms/0.3,0,1)*100)+"%";
   var now=performance.now();
@@ -1086,11 +1438,6 @@ function voiceLoop(){
   }
   if(state==="waiting"){
     if(hasPitch)rec.onsetCount++;else rec.onsetCount=0;
-    if(!rec.hinted&&!hasPitch&&now-rec.waitStart>=5000){
-      rec.hinted=true;
-      $("liveStatus").textContent="声が届いていない。マイクに近づいて、少し大きく「あー」";
-      $("waitMsg").textContent="もう少し大きく「あー」";
-    }
     if(rec.onsetCount>=3){
       state="recording";
       rec.startAt=now;rec.lastPitchAt=now;rec.lastRecordAt=0;
@@ -1116,7 +1463,7 @@ function voiceLoop(){
   if(silence>=SILENCE_SEC){
     if(elapsed>=2.2&&rec.pts.length>=24)finishVoice();
     else{
-      state="waiting";rec.pts=[];rec.onsetCount=0;rec.waitStart=now;rec.hinted=false;rec.smoothed=null;rec.medianBuf=[];
+      state="waiting";rec.pts=[];rec.onsetCount=0;rec.smoothed=null;rec.medianBuf=[];
       $("liveStatus").textContent="短い。低い声からもう一度。";
       $("waitMsg").textContent="低い声から「あー」";
       $("waitMsg").style.display="block";
@@ -1210,21 +1557,38 @@ stage.addEventListener("pointercancel",fingerUp);
 /* ---------- result ---------- */
 function showResult(r){
   lastResult=r;state="result";
-  setBadge(r.mode==="finger"?"指モード":null);
+  setBadge(r.mode==="finger"?"指モード":r.mode==="wave"?"波形データモード":null);
   showPanel("result");
   $("toast").textContent="";
   $("rType").textContent=r.type;
   $("rAlt").textContent=fmt(r.altitude);
-  $("rDesc").textContent=TYPES[r.type];
-  $("rTop").innerHTML=noteName(r.maxMidi)+" <small>"+Math.round(midiToHz(r.maxMidi))+" Hz</small>";
-  $("rRange").innerHTML=r.range.toFixed(1)+" <small>半音</small>";
-  $("rStab").innerHTML=r.stability+"<small> %</small>";
-  $("rDur").innerHTML=r.dur.toFixed(1)+"<small> 秒</small>";
-  $("rBasis").textContent=(r.mode==="finger"
-    ?"指でなぞった形。標高は一番高い所から決まる。"
-    :"標高は最高音から決まる。山の模様は声の大きさ。");
+  if(r.mode==="wave"){
+    $("rDesc").textContent=TYPES_WAVE[r.type];
+    $("rK1").textContent="声の長さ";
+    $("rTop").innerHTML=r.dur.toFixed(1)+"<small> 秒</small>";
+    $("rK2").textContent="山頂";
+    $("rRange").innerHTML=r.peakTime.toFixed(1)+"<small> 秒の所</small>";
+    $("rK3").textContent="静かな所";
+    $("rStab").innerHTML=Math.round(r.quietRatio*100)+"<small> %</small>";
+    $("rK4").textContent="峰";
+    $("rDur").innerHTML=r.peakCount+"<small> つ</small>";
+    $("rBasis").textContent="波形データモード。大きい音が峰、小さい音が谷。柄は声の高さで変わる。標高は一番大きい音から決まる。"
+      +(r.maxPitch!=null?"最高音は"+noteName(r.maxPitch)+"。":"");
+  }else{
+    $("rDesc").textContent=TYPES[r.type];
+    $("rK1").textContent="最高音";
+    $("rTop").innerHTML=noteName(r.maxMidi)+" <small>"+Math.round(midiToHz(r.maxMidi))+" Hz</small>";
+    $("rK2").textContent="音域";
+    $("rRange").innerHTML=r.range.toFixed(1)+" <small>半音</small>";
+    $("rK3").textContent="安定度";
+    $("rStab").innerHTML=r.stability+"<small> %</small>";
+    $("rK4").textContent="声の長さ";
+    $("rDur").innerHTML=r.dur.toFixed(1)+"<small> 秒</small>";
+    $("rBasis").textContent=(r.mode==="finger"
+      ?"指でなぞった形。標高は一番高い所から決まる。"
+      :"音程モード。標高は最高音から決まる。山の模様は声の大きさ。");
+  }
   sizeCanvas();redrawCurrent();
-  prepareShareImage();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function shareCardCanvas(){
@@ -1264,9 +1628,9 @@ function shareCardCanvas(){
   c.fillText("声",sx+seal/2,sy+25);
   c.fillText("山",sx+seal/2,sy+49);
   c.textAlign="left";
-  if(r.mode==="finger"){
+  if(r.mode==="finger"||r.mode==="wave"){
     c.font="600 26px "+serif;
-    var label="指モード",tw=c.measureText(label).width;
+    var label=r.mode==="wave"?"波形データモード":"指モード",tw=c.measureText(label).width;
     c.fillStyle="rgba(10,16,24,0.55)";
     c.beginPath();
     if(c.roundRect)c.roundRect(40,36,tw+44,48,24);else c.rect(40,36,tw+44,48);
@@ -1275,11 +1639,12 @@ function shareCardCanvas(){
   }
   return cv;
 }
-var SITE_URL="https://virtualbanana877.github.io/Voice-controlledMountainGenerator/";
 function postText(){
   var r=lastResult;
   if(r.mode==="finger")
     return "指で描いたら標高"+fmt(r.altitude)+"mの"+r.type+"だった #声の山脈";
+  if(r.mode==="wave")
+    return "声の山脈、波形データモードで標高"+fmt(r.altitude)+"mの"+r.type+"。山頂は"+r.peakTime.toFixed(1)+"秒の所 #声の山脈";
   return "声の山脈、標高"+fmt(r.altitude)+"mの"+r.type+"。最高音は"+noteName(r.maxMidi)+" #声の山脈";
 }
 
@@ -1287,7 +1652,10 @@ function postText(){
 $("btnMic").addEventListener("click",startVoice);
 $("btnFinger").addEventListener("click",startFinger);
 $("btnFinish").addEventListener("click",function(){
-  if(state==="recording"){
+  if(state==="recording"&&rec.kind==="wave"){
+    if(rec.wavePts.length>=20)finishWave();
+    else $("liveStatus").textContent="もう少し長く。";
+  }else if(state==="recording"){
     if(rec.pts.length>=16)finishVoice();
     else $("liveStatus").textContent="もう少し長く。";
   }else if(state==="finger"&&finger.active)finishFinger();
@@ -1302,47 +1670,29 @@ $("btnCancel").addEventListener("click",function(){
 $("btnRetry").addEventListener("click",function(){
   setBadge(null);state="start";showPanel("start");sizeCanvas();redrawCurrent();
 });
-$("btnPost").addEventListener("click",function(){
-  if(!lastResult)return;
-  var u="https://twitter.com/intent/tweet?text="+encodeURIComponent(postText())+"&url="+encodeURIComponent(SITE_URL);
-  var w=window.open(u,"_blank");
-  if(w)w.opener=null;else location.href=u;
-});
-/* 共有はタップ直後に呼ぶ必要があるので、画像は結果表示の時点で作っておく */
-var shareBlob=null;
-function prepareShareImage(){
-  var target=lastResult;shareBlob=null;
-  var cv=shareCardCanvas();
-  if(cv.toBlob)cv.toBlob(function(blob){if(target===lastResult)shareBlob=blob},"image/png");
-}
-function downloadImage(){
-  var a=document.createElement("a"),url=null;
-  if(shareBlob){url=URL.createObjectURL(shareBlob);a.href=url}
-  else a.href=shareCardCanvas().toDataURL("image/png");
-  a.download="koe-no-sanmyaku.png";
-  document.body.appendChild(a);a.click();a.remove();
-  if(url)setTimeout(function(){URL.revokeObjectURL(url)},4000);
-  $("toast").textContent="ダウンロードした。見つからないときはSafariかChromeで開く。";
-}
 $("btnSave").addEventListener("click",function(){
   if(!lastResult)return;
-  var touch=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
-  if(touch&&shareBlob&&navigator.share&&navigator.canShare&&window.File){
-    var file=new File([shareBlob],"koe-no-sanmyaku.png",{type:"image/png"});
-    if(navigator.canShare({files:[file]})){
-      $("toast").textContent="共有メニューから画像を保存できる。";
-      navigator.share({files:[file]}).catch(function(e){
-        if(e&&e.name==="AbortError")return;
-        downloadImage();
-      });
-      return;
-    }
+  var cv=shareCardCanvas();
+  var done=function(){$("toast").textContent="保存した。"};
+  if(cv.toBlob){
+    cv.toBlob(function(blob){
+      if(!blob)return;
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url;a.download="koe-no-sanmyaku.png";
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},4000);
+      done();
+    },"image/png");
+  }else{
+    var a=document.createElement("a");
+    a.href=cv.toDataURL("image/png");a.download="koe-no-sanmyaku.png";
+    document.body.appendChild(a);a.click();a.remove();done();
   }
-  downloadImage();
 });
 $("btnCopy").addEventListener("click",function(){
   if(!lastResult)return;
-  var text=postText()+"\n"+SITE_URL;
+  var text=postText();
   var ok=function(){$("toast").textContent="コピーした。"};
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(ok,function(){fallbackCopy(text,ok)});
@@ -1359,6 +1709,7 @@ function fallbackCopy(text,ok){
 
 /* ---------- init ---------- */
 syncSkyButtons();
+syncModeButtons();
 sizeCanvas();redrawCurrent();
 })();
 </script>
